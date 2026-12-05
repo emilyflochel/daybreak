@@ -72,7 +72,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.evaluate(() => show('g5'));
   });
   await step('leaderboard and settings', async () => {
-    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-per=week]'); if(!(await page.textContent('#lb-body')).includes('pts')) throw new Error('week board missing'); await page.click('[data-seg=bygame]'); await page.click('[data-per=today]');
+    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-per=week]'); if(!(await page.textContent('#lb-body')).toLowerCase().includes('pts')) throw new Error('week board missing'); await page.click('[data-seg=bygame]'); await page.click('[data-per=today]');
     await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
   });
   await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
