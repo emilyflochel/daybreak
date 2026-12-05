@@ -490,7 +490,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
         <button class="ios-note" id="m1-nudge"><span class="appic"><svg viewBox="0 0 40 40"><circle cx="20" cy="25" r="9" fill="#ffc531"/><rect x="4" y="25" width="32" height="12" fill="#ff5b1f"/></svg></span>
           <span class="nt"><span class="nh"><b>Daybreak</b><small id="nudge-time">22:30</small></span><span class="nb" id="nudge-body">Phone down in 30 to get 8 hours. Tap to say what you want to achieve tomorrow.</span></span></button>
         <button class="ios-note alarm" id="b-stop"><span class="appic"><svg viewBox="0 0 40 40"><circle cx="20" cy="25" r="9" fill="#ffc531"/><rect x="4" y="25" width="32" height="12" fill="#ff5b1f"/></svg></span>
-          <span class="nt"><span class="nh"><b>Daybreak</b><small>now</small></span><span class="nb"><strong id="ring-title">⏰ Alarm, 7:00</strong><br><span id="ring-body">Good morning. Tap to turn it off.</span></span></span></button>
+          <span class="nt"><span class="nh"><b>Daybreak</b><small>now</small></span><span class="nb"><strong id="ring-title">⏰ Alarm, 7:00</strong><br><span id="ring-body">No snooze. Open Daybreak to turn it off.</span></span></span></button>
         <button class="soundhint" id="soundhint" hidden>🔇 Sound is blocked. Tap here to turn it on.</button>
       </div>
       <div class="lk-bottom"><span class="lk-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M8 2h8v4l-2 4v11h-4V10L8 6z"/></svg></span>
@@ -800,7 +800,7 @@ function lockClock(){ if($('m1').dataset.state==='sleep') $('b-sleep').textConte
 function ring(){
   clearTimeout(sleepT); ringing=true;
   $('m1').dataset.state='ring'; $('b-sleep').textContent=hm(ALARM); $('ring-title').textContent='⏰ Alarm, '+hm(ALARM);
-  $('ring-body').textContent='Good morning, '+NAME+'. Tap to turn it off.'; keepAwake();
+  $('ring-body').textContent='No snooze. Open Daybreak to turn it off.'; keepAwake();
   chime(); ringLoop=setInterval(chime,1500);
   setTimeout(()=>{ $('soundhint').hidden=!!audio&&audio.state==='running'; },400);
   vib([400,200,400]); vibLoop=setInterval(()=>vib([400,200,400]),1500);
@@ -817,7 +817,7 @@ function sleepNow(){
 $('b-sleep').onclick=sleepNow;
 /* Real time: if this page is left open on the lock screen, it rings at the alarm time */
 setInterval(()=>{ const d=new Date(); if(current==='m1'&&$('m1').dataset.state==='sleep'&&!sleepT&&d.getHours()*60+d.getMinutes()===ALARM&&d.getSeconds()<20) ring(); },10000);
-$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1-fr').textContent=F('Emily')+' and Jack are up'; $('m1-fr2').textContent=F('Emily')+' did the crossword in 1:12'; document.querySelector('#m1 .friendcard .av').textContent=F('Emily')[0]; $('m1').dataset.state='up'; statusBar();};
+$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; whoIsUp(); $('m1').dataset.state='up'; statusBar();};
 $('b-morning').onclick=()=>show('today');
 function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();show('m1');}
 
@@ -837,8 +837,8 @@ function renderToday(){
   const hero=xwDone
     ?`<button class="donerow tap" data-play="xw"><span class="num">01</span><div class="t"><b>Mini crossword</b><small>Done in ${fmt(S.times.xw)}</small></div><span class="tick">✓</span></button>`
     :`<button class="hero tap" data-play="xw"><div class="minigrid">${[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1].map(k=>`<i class="${k?'k':''}"></i>`).join('')}</div>
-       <span class="num">01</span><h2>Mini crossword</h2><p>5x5, same puzzle for the whole team</p>
-       <div class="foot"><span class="play">Play →</span><span class="avs"><span class="av" style="background:var(--violet)">E</span><span class="av" style="background:var(--mint)">J</span><span class="av" style="background:var(--sun)">S</span></span>3 done</div></button>`;
+       <span class="num">01</span><h2>Mini crossword</h2><p>5x5, same puzzle for everyone</p>
+       <div class="foot"><span class="play">Play →</span>${(()=>{const d=upMates().filter(m=>m.xw);return d.length?`<span class="avs">${d.slice(0,3).map(m=>`<span class="av" style="background:${m.c}">${esc(m.n[0])}</span>`).join('')}</span>${d.length} done`:'Be the first today';})()}</div></button>`;
   h+= xwDone? hero+wotdCard : wotdCard+hero;
   h+=`<div class="games">${ON().slice(1).map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
       <span class="tick">✓</span><span class="num">${g.n}</span><b>${g.name}</b><small>${S.done[g.id]?'Done in '+fmt(S.times[g.id]):g.mins}</small></button>`).join('')}</div>`;
@@ -1197,16 +1197,29 @@ const _show=show; show=function(id){ _show(id==='m2b'?'m2a':id); };
 let lbSeg='overall';
 /* Made-up teammates for the demo. Times in seconds; bird is notes. You are ranked against them for real. */
 const MATES=[
-  {n:'Emily',c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125},
-  {n:'Sam',c:'var(--mint)',m:'Tired',xw:95,sort:70,odd:95,bird:5,maths:160},
-  {n:'Priya',c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:9,maths:190},
-  {n:'Jordan',c:'var(--pink)',m:'Excited',xw:172,sort:130,odd:140,bird:4,maths:null},
-  {n:'Alex',c:'#cfc6e6',m:'Sleepy',asleep:true}];
+  {n:'Emily',wake:6*60+52,c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125},
+  {n:'Sam',wake:7*60+4,c:'var(--mint)',m:'Tired',xw:95,sort:70,odd:95,bird:5,maths:160},
+  {n:'Priya',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:9,maths:190},
+  {n:'Jordan',wake:7*60+25,c:'var(--pink)',m:'Excited',xw:172,sort:130,odd:140,bird:4,maths:null},
+  {n:'Alex',wake:null,c:'#cfc6e6',m:'Sleepy'}];
+/* 'Up' means they've opened Daybreak to turn their alarm off, before your current time */
+const nowMin=()=>ALARM+(S.alarmAt?Math.floor((Date.now()-S.alarmAt)/60000):0);
+const isUp=m=>m.wake!=null&&m.wake<=nowMin();
+const upMates=()=>MATES.filter(isUp).sort((a,b)=>a.wake-b.wake).map(m=>({...m,n:F(m.n)}));
+function whoIsUp(){
+  const up=upMates(), av=document.querySelector('#m1 .friendcard .avs');
+  if(!up.length){ av.innerHTML=`<div class="av" style="background:var(--sun)">☀</div>`; $('m1-fr').textContent='You’re the first one awake'; $('m1-fr2').textContent='Nobody in Team Dawn is up yet. Nice one.'; return; }
+  av.innerHTML=up.slice(0,3).map(m=>`<div class="av" style="background:${m.c}">${esc(m.n[0])}</div>`).join('');
+  const names=up.length===1?up[0].n:up.length===2?up[0].n+' and '+up[1].n:up[0].n+', '+up[1].n+' and '+(up.length-2)+' more';
+  $('m1-fr').textContent=names+(up.length===1?' is up':' are up');
+  $('m1-fr2').textContent=up[0].n+' opened Daybreak at '+hm(up[0].wake)+(up.length>1?', first in the team':'');
+}
 const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
 function standings(){
   const me={n:NAME,c:SWATCH[myColor],m:S.feeling||'Calm',xw:S.done.xw?S.times.xw:null,me:true};
-  const played=[me,...MATES.map(x=>({...x,n:F(x.n)}))].filter(p=>p.xw).sort((a,b)=>a.xw-b.xw);
-  const rest=[me,...MATES.map(x=>({...x,n:F(x.n)}))].filter(p=>!p.xw);
+  const mates=MATES.map(x=>isUp(x)?{...x,n:F(x.n)}:{...x,n:F(x.n),xw:null,asleep:true});
+  const played=[me,...mates].filter(p=>p.xw).sort((a,b)=>a.xw-b.xw);
+  const rest=[me,...mates].filter(p=>!p.xw);
   return {played,rest,me};
 }
 function myRank(){ const {played}=standings(); const i=played.findIndex(p=>p.me); if(i<0)return null;
@@ -1233,7 +1246,7 @@ function renderLB(){
     const val=id=>id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null);
     const show_=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):fmt(v);
     $('lb-body').innerHTML=`<div class="bg">${GM.map(([n,name,col,id])=>{
-      const mine=val(id), all=[...MATES.filter(m=>m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
+      const mine=val(id), all=[...MATES.filter(m=>isUp(m)&&m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
       const best=all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v)[0];
       const you=mine==null?'not played yet':show_(id,mine)+(best.me?', fastest!'.replace('fastest',id==='bird'?'longest':'fastest'):'');
       return `<div class="card bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best.me&&mine!=null?'best':''}">You: ${you}</small></div>

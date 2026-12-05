@@ -12,7 +12,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 ## Demo path (about 2 minutes)
 
-1. **Wake up**: the page opens on an iPhone-style lock screen. The alarm is set in Daybreak (setup or Settings). At bedtime a Daybreak notification says "Phone down in 30 to get 8 hours". Tap the lock-screen clock to jump to the morning: 3 seconds later the alarm rings (sound and vibration where supported) and a Daybreak notification appears. Tap the notification to turn it off; it opens the Daybreak app, the sun rises and you see who's already up.
+1. **Wake up**: the page opens on an iPhone-style lock screen. The alarm is set in Daybreak (setup or Settings). At bedtime a Daybreak notification says "Phone down in 30 to get 8 hours". Tap the lock-screen clock to jump to the morning: 3 seconds later the alarm rings (sound and vibration where supported) and a Daybreak notification appears. There's no snooze: the alarm only stops once you open Daybreak from the notification. The sun rises and you see which teammates are already up (they've opened Daybreak to turn their own alarm off), or "You're the first one awake" if nobody is. Try a 6:30 alarm in Settings to see that.
 2. **Today's five**: word of the day, the mini crossword, and four quick games.
 3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake.
 4. **Check-in**: your time, confetti, today's weather and how you feel.
