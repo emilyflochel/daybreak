@@ -30,7 +30,6 @@ body{margin:0;background:#1b1030;color:var(--ink);font:500 16px/1.35 "DM Sans",s
 .phone{position:relative;width:100%;height:100dvh;max-width:430px;overflow:hidden;background:var(--bg);isolation:isolate}
 @media(min-width:600px) and (min-height:760px){.phone{width:390px;height:844px;border-radius:44px;box-shadow:0 0 0 10px #0c0618,0 40px 90px rgba(0,0,0,.6)}
   .phone .sb{display:flex}}
-@media(min-width:600px) and (min-height:760px) and (max-height:900px){.phone{transform:scale(calc((100dvh - 40px)/844))}}
 /* fake status bar, only in the laptop frame */
 .sb{display:none;position:absolute;top:0;left:0;right:0;height:50px;z-index:50;align-items:center;justify-content:space-between;padding:0 32px 0 40px;
   font:600 16px Inter,system-ui,sans-serif;pointer-events:none;color:var(--ink)}
@@ -154,7 +153,8 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 
 /* ---------- M3 Crossword ---------- */
 #m3{padding-bottom:0}
-.xgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px;margin:0 auto;width:100%;max-width:342px}
+.xgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px;margin:0 auto;width:100%;max-width:min(342px,calc(100dvh - 340px))}
+@media(max-height:700px){.xgrid{max-width:calc(100dvh - 390px);padding:10px;gap:5px}.cell{font-size:22px}.cluebar{min-height:64px;padding:10px 14px;margin-top:10px}.topbar{margin:4px 0 10px}.kb{gap:7px;padding-top:10px}.key{height:40px}}
 .cell{position:relative;aspect-ratio:1;border:var(--bd);border-radius:9px;background:#fff;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:28px;cursor:pointer;
   transition:background .15s}
 .cell.k{background:var(--ink);cursor:default}
@@ -349,6 +349,43 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .bars.on i{animation:bar .7s ease-in-out infinite alternate}
 .bars.on i:nth-child(2){animation-duration:.6s}.bars.on i:nth-child(3){animation-duration:.9s}.bars.on i:nth-child(4){animation-duration:.75s}
 @keyframes bar{to{height:14px}}
+/* ---------- Setup ---------- */
+.steps{display:flex;gap:6px;margin:14px 0 14px}.steps i{width:10px;height:10px;border-radius:5px;background:rgba(36,18,58,.15)}.steps i.on{width:28px;background:var(--orange)}.steps i.done{background:var(--orange)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(36,18,58,.12)}
+.field:last-child{border:0}
+.field b{font-size:16px}
+.field input{border:0;background:none;font:600 16px "DM Sans",sans-serif;color:var(--mute);text-align:right;outline:none;width:150px}
+.field input:focus{color:var(--ink)}
+.tbadge{background:var(--sun);border:var(--bd);border-radius:10px;padding:4px 10px;font-weight:700;display:flex;gap:6px;align-items:center}
+.tbadge button{font-weight:800;width:20px;text-align:center}
+.schips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.schip{border:var(--bd);border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;background:var(--card)}
+.schip.on{background:var(--ink);color:#fff}
+.schip.on::before{content:"✓ ";color:var(--sun)}
+.schip.add{border-style:dashed;border-color:var(--orange);color:var(--orange);background:transparent}
+.schip input{border:0;background:none;font:inherit;width:110px;outline:none}
+.pfp{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.pfp .big{width:54px;height:54px;border-radius:27px;border:var(--bd);display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:22px;flex:none}
+.swatches{display:flex;gap:8px;margin-top:6px}.swatches button{width:26px;height:26px;border-radius:13px;border:var(--bd)}.swatches button.on{box-shadow:0 0 0 2.5px var(--card),0 0 0 4px var(--ink)}
+.grow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(36,18,58,.1)}
+.grow:last-child{border:0}
+.grow .sq{width:28px;height:28px;border-radius:8px;border:var(--bd);display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:12px;flex:none}
+.grow .t{flex:1}.grow b{display:block;font-size:16px}.grow small{font-size:12px;color:var(--mute)}
+.grow.off b{color:var(--mute);font-weight:600}
+.toggle.lock{opacity:.55;pointer-events:none}
+.invite{position:relative;overflow:hidden;background:var(--orange);color:#fff;border:var(--bd);border-radius:18px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--sh);margin-top:14px}
+.invite::before{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);right:-30px;top:-50px}
+.invite small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.85}
+.invite .num{font-size:32px}
+.invite button{position:relative;background:var(--card);color:var(--ink);border:var(--bd);border-radius:10px;padding:7px 14px;font-weight:700}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow input{flex:1;border:var(--bd);border-radius:12px;background:#fff;padding:12px 14px;font:500 16px "DM Sans",sans-serif;outline:none}
+.addrow input:focus{box-shadow:0 0 0 3px rgba(255,91,31,.3)}
+.addrow button{background:var(--ink);color:#fff;border-radius:12px;padding:0 18px;font-weight:700}
+.mem{padding:4px 16px;margin-top:8px}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(36,18,58,.1);font-weight:700}
+.mrow:last-child{border:0}.mrow .st{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}.mrow .st.inv{color:var(--orange)}
+.mrow.new{animation:rise .35s var(--ease)}
 </style>
 </head>
 <body>
@@ -389,7 +426,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     </div>
     <div class="m1-bottom m1-part p-up">
       <div class="card friendcard"><div class="avs"><div class="av" style="background:var(--violet)">E</div><div class="av" style="background:var(--mint)">J</div></div>
-        <div><b>Emily and Jack are up</b><small>Emily did the crossword in 1:12</small></div></div>
+        <div><b id="m1-fr">Emily and Jack are up</b><small id="m1-fr2">Emily did the crossword in 1:12</small></div></div>
       <button class="btn tap" id="b-morning">Start my morning</button>
     </div>
   </section>
@@ -489,7 +526,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
   <section class="screen" id="g5" aria-label="All done" style="text-align:center">
     <div class="badge" id="g5-badge" style="width:170px;height:170px;margin-top:8px">
       <svg viewBox="0 0 200 200" aria-hidden="true"><polygon class="starpoly" fill="#ffc531" stroke="#24123a" stroke-width="2.5" stroke-linejoin="round"/></svg>
-      <span class="num" style="font-size:44px">5/5</span>
+      <span class="num" style="font-size:44px" id="g5-n">5/5</span>
     </div>
     <h1 style="font-size:30px">You won your morning</h1>
     <div class="trio"><div style="background:var(--pink)"><span class="num" id="g5-total">8:40</span><small>Total time</small></div>
@@ -542,11 +579,54 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <p class="caps mute" style="margin-top:18px;font-size:12px">Your morning</p>
     <div class="card srows">
       <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>Soft ambient sounds</small></div><button class="toggle on" id="p-music" role="switch" aria-checked="true" aria-label="Morning music"></button></div>
-      <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small>5 of 5 on</small></div><span class="chev">›</span></button>
-      <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small>Water, curtains, stretch</small></div><span class="chev">›</span></button>
+      <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
+      <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small id="p-habits">Water, curtains, stretch</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s3"><div class="t"><b>Team</b><small>Team Dawn, 6 members</small></div><span class="chev">›</span></button>
     </div>
     <div style="height:100px;flex:none"></div>
+  </section>
+
+  <!-- S1 Welcome -->
+  <section class="screen" id="s1" aria-label="Welcome">
+    <div class="steps"><i class="on"></i><i></i><i></i></div>
+    <h1>Welcome to<br>Daybreak</h1>
+    <p class="mute" style="margin-top:8px">A better first ten minutes. Set up in 30 seconds.</p>
+    <div class="card" style="margin-top:16px">
+      <label class="field"><b>Your name</b><input id="s1-name" value="Celina" maxlength="16" autocomplete="given-name"></label>
+      <div class="field"><b>Wake-up time</b><span class="tbadge"><button id="s1-m" aria-label="Earlier">−</button><span id="s1-time">7:00</span><button id="s1-p" aria-label="Later">+</button></span></div>
+    </div>
+    <p class="caps mute" style="margin-top:18px;font-size:12px">What do you usually scroll first?</p>
+    <div class="schips" id="s1-apps"></div>
+    <p class="mute" style="margin-top:14px;font-size:14px">We won’t block anything. We’ll just give you something better to do.</p>
+    <div class="spacer"></div>
+    <button class="btn tap" id="s1-go">Let’s go</button>
+  </section>
+
+  <!-- S2 Customise -->
+  <section class="screen" id="s2" aria-label="Make it yours">
+    <div class="steps" id="s2-steps"><i class="done"></i><i class="on"></i><i></i></div>
+    <h1>Make it yours</h1>
+    <div class="card pfp" style="margin-top:14px"><div class="big" id="s2-pic">C</div><div><b>Profile picture</b><div class="swatches" id="s2-sw"></div></div></div>
+    <p class="caps mute" style="margin-top:16px;font-size:12px">Your games</p>
+    <div class="card" style="padding:4px 16px;margin-top:8px" id="s2-games"></div>
+    <p class="caps mute" style="margin-top:16px;font-size:12px">Morning habits to tick off</p>
+    <div class="schips" id="s2-habits"></div>
+    <div class="spacer"></div>
+    <button class="btn tap" id="s2-go" style="flex:none">Save and continue</button>
+  </section>
+
+  <!-- S3 Your team -->
+  <section class="screen" id="s3" aria-label="Your team">
+    <div class="steps" id="s3-steps"><i class="done"></i><i class="done"></i><i class="on"></i></div>
+    <h1>Team Dawn</h1>
+    <p class="mute" style="margin-top:6px">Mornings are better together. Your 5 base games count here.</p>
+    <div class="invite"><div><small>INVITE CODE</small><span class="num">DAWN-42</span></div><button class="tap" id="s3-share">Share</button></div>
+    <p class="caps mute" style="margin-top:16px;font-size:12px">Add by name</p>
+    <form class="addrow" id="s3-form"><input id="s3-in" placeholder="Friend’s name or username" maxlength="20" aria-label="Friend’s name"><button class="tap">Add</button></form>
+    <p class="caps mute" style="margin-top:16px;font-size:12px">Members</p>
+    <div class="card mem" id="s3-mem"></div>
+    <div class="spacer"></div>
+    <button class="btn tap" id="s3-go" style="flex:none">Done, wake me at 7:00</button>
   </section>
 
   <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="games">Games</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
@@ -555,7 +635,8 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 
 <script>
 const $=id=>document.getElementById(id);
-const NAME='Celina';
+let NAME='Celina';
+const F=n=>(n==='Emily'&&NAME.toLowerCase()==='emily')?'Celina':n; // keep the friend list distinct from the player
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200);}
@@ -622,17 +703,18 @@ $('b-sleep').onclick=()=>{
   $('b-sleep').disabled=true; $('b-sleep').textContent='Sleeping…';
   setTimeout(ring,3000);
 };
-$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1').dataset.state='up';};
+$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1-fr').textContent=F('Emily')+' and Jack are up'; $('m1-fr2').textContent=F('Emily')+' did the crossword in 1:12'; document.querySelector('#m1 .friendcard .av').textContent=F('Emily')[0]; $('m1').dataset.state='up';};
 $('b-morning').onclick=()=>show('today');
-function toSleep(){stopRing();resetState();wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();$('b-sleep').disabled=false;$('b-sleep').textContent='Go to sleep';show('m1');}
+function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();$('b-sleep').disabled=false;$('b-sleep').textContent='Go to sleep';show('m1');}
 
 /* ---------- Today (M2 / M5) ---------- */
-const doneCount=()=>GAMES.filter(g=>S.done[g.id]).length;
+const ON=()=>GAMES.filter(g=>!g.off);
+const doneCount=()=>ON().filter(g=>S.done[g.id]).length;
 function renderToday(){
   $('t-greet').textContent='Good morning, '+NAME;
   const n=doneCount();
-  $('t-dots').innerHTML=GAMES.map((g,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
-  $('t-count').textContent=n+' of 5';
+  $('t-dots').innerHTML=ON().map((g,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
+  $('t-count').textContent=n+' of '+ON().length;
   let h='';
   const xwDone=S.done.xw;
   const wotdCard=S.wotd
@@ -644,11 +726,11 @@ function renderToday(){
        <span class="num">01</span><h2>Mini crossword</h2><p>5x5, one clue is about you</p>
        <div class="foot"><span class="play">Play →</span><span class="avs"><span class="av" style="background:var(--violet)">E</span><span class="av" style="background:var(--mint)">J</span><span class="av" style="background:var(--sun)">S</span></span>3 done</div></button>`;
   h+= xwDone? hero+wotdCard : wotdCard+hero;
-  h+=`<div class="games">${GAMES.slice(1).map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
+  h+=`<div class="games">${ON().slice(1).map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
       <span class="tick">✓</span><span class="num">${g.n}</span><b>${g.name}</b><small>${S.done[g.id]?'Done in '+fmt(S.times[g.id]):g.mins}</small></button>`).join('')}</div>`;
   if(n===0) h+=`<button class="linkbtn tap" data-go="m6">Not today, start my day →</button>`;
-  else if(n<5) h+=`<p class="hint">Pick another game, or start your day</p><button class="btn tap" data-go="m6">OK, I'm up</button>`;
-  else h+=`<p class="hint">All five done. What a morning.</p><button class="btn tap" data-go="g5">See how you did</button>`;
+  else if(n<ON().length) h+=`<p class="hint">Pick another game, or start your day</p><button class="btn tap" data-go="m6">OK, I'm up</button>`;
+  else h+=`<p class="hint">All done. What a morning.</p><button class="btn tap" data-go="g5">See how you did</button>`;
   $('t-list').innerHTML=h;
 }
 SCREEN_HOOKS.today=renderToday;
@@ -769,7 +851,7 @@ $('c-chips').addEventListener('click',e=>{
   if(c){S.feeling=S.feeling===c.dataset.f?null:c.dataset.f;renderChips();return;}
   const cu=e.target.closest('#c-custom');
   if(cu&&!cu.querySelector('input')){cu.innerHTML='<input maxlength="14" placeholder="Type it" aria-label="Custom feeling">';const inp=cu.querySelector('input');inp.focus();
-    const done=()=>{const v=inp.value.trim();if(v)S.feeling=v.charAt(0).toUpperCase()+v.slice(1);renderChips();};
+    const done=()=>{const v=inp.value.replace(/[<>&"']/g,'').trim();if(v)S.feeling=v.charAt(0).toUpperCase()+v.slice(1);renderChips();};
     inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); inp.addEventListener('blur',done);}
 });
 let afterSolved='today';
@@ -778,11 +860,11 @@ function showSolved(title,secs,timeText){
   $('c-time').textContent=timeText||fmt(secs); $('c-time').style.fontSize=(timeText&&timeText.length>5)?'30px':'';
   const n=doneCount();
   const first=n===1&&S.done.xw;
-  $('c-sub').textContent=n+' of 5 done.'+(first?' Quick check-in.':'');
+  const K=ON().length; $('c-sub').textContent=n+' of '+K+' done.'+(first?' Quick check-in.':'');
   $('m4').querySelector('.weather').style.display=first?'':'none';
   $('m4').querySelector('.feel').style.display=first?'':'none';
-  $('b-backgames').textContent=n===5?'See how you did':'Back to today\'s games';
-  afterSolved=n===5&&$('g5')?'g5':'today';
+  $('b-backgames').textContent=n===K?'See how you did':'Back to today\'s games';
+  afterSolved=n===K?'g5':'today';
   renderChips(); show('m4');
   const b=$('c-badge'); anim(b,'go'); if(!reduce) setTimeout(()=>confetti(b),120);
 }
@@ -950,6 +1032,8 @@ DEMO_WIN.g4=()=>{ if(QM.won)return; QM.won=true; QM.steps=[{a:7,op:'×',b:2,r:14
 
 /* ---------- G5 All done ---------- */
 SCREEN_HOOKS.g5=()=>{
+  $('g5-rank2').textContent='17 seconds behind '+F('Emily');
+  $('g5-n').textContent=doneCount()+'/'+ON().length;
   const total=Object.values(S.times).reduce((a,b)=>a+b,0);
   countUp($('g5-total'),total,fmt); countUp($('g5-xw'),S.times.xw||0,fmt);
   const b=$('g5-badge'); anim(b,'go'); if(!reduce) setTimeout(()=>confetti(b),120);
@@ -988,13 +1072,13 @@ function renderLB(){
   if(lbSeg==='overall'){
     const pod=(p,h,bg,rank)=>`<div class="pod"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b><span class="mood">${p.m}</span>
       <div class="block" style="height:${h}px;background:${bg}"><span class="num">${rank}</span><small>${p.t}</small></div></div>`;
-    $('lb-body').innerHTML=`<div class="podium">${pod({n:'Celina',c:'var(--orange)',m:me,t:'2:48'},96,'var(--violet)',2)}${pod({n:'Emily',c:'var(--violet)',m:'Excited',t:'2:31'},124,'var(--sun)',1)}${pod({n:'Sam',c:'var(--mint)',m:'Tired',t:'3:05'},80,'var(--mint)',3)}</div>
+    $('lb-body').innerHTML=`<div class="podium">${pod({n:NAME,c:SWATCH[myColor],m:me,t:'2:48'},96,'var(--violet)',2)}${pod({n:F('Emily'),c:'var(--violet)',m:'Excited',t:'2:31'},124,'var(--sun)',1)}${pod({n:'Sam',c:'var(--mint)',m:'Tired',t:'3:05'},80,'var(--mint)',3)}</div>
       <div class="card lrows">${TEAM.map((p,i)=>`<div class="lrow"><span class="rk">${i+4}</span><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b><span class="mood">${p.m}</span><span class="tm${p.t?'':' mute'}">${p.t||'Still asleep'}</span></div>`).join('')}</div>
       <div class="nudge"><span>Alex is still asleep. Send a nudge?</span><button class="tap${nudged?' sent':''}" id="lb-nudge">${nudged?'Sent ✓':'Nudge'}</button></div>`;
   } else {
     const you=id=>S.times[id]?(id==='bird'?'played':fmt(S.times[id])):'not played yet';
-    const rows=[['01','Mini crossword','var(--orange)','xw','Emily','var(--violet)','1:12'],['02','Sunrise Sort','var(--pink)','sort','Celina','var(--orange)','0:58'],
-      ['03','Odd One Out','var(--violet)','odd','Sam','var(--mint)','1:35'],['04','Birdsong','var(--mint)','bird','Priya','var(--mint)','9 notes'],['05','Quick Maths','var(--sun)','maths','Emily','var(--violet)','2:05']];
+    const rows=[['01','Mini crossword','var(--orange)','xw',F('Emily'),'var(--violet)','1:12'],['02','Sunrise Sort','var(--pink)','sort',NAME,SWATCH[myColor],'0:58'],
+      ['03','Odd One Out','var(--violet)','odd','Sam','var(--mint)','1:35'],['04','Birdsong','var(--mint)','bird','Priya','var(--mint)','9 notes'],['05','Quick Maths','var(--sun)','maths',F('Emily'),'var(--violet)','2:05']];
     $('lb-body').innerHTML=`<div class="bg">${rows.map(r=>`<div class="card bgrow"><div class="sq" style="background:${r[2]}">${r[0]}</div><div class="t"><b>${r[1]}</b><small>You: ${you(r[3])}</small></div>
       <div class="who"><div class="av" style="background:${r[5]}">${r[4][0]}</div><div><small>${r[4]}</small><b>${r[6]}</b></div></div></div>`).join('')}</div>
       <div class="note">Best score = fastest time, or longest song for Birdsong. Only the 5 base games count; bonus puzzles are just for fun.</div>`;
@@ -1013,13 +1097,63 @@ function renderP1(){
   const wk=dayOn.slice(0,5).every(Boolean), we=dayOn.slice(5).some(Boolean);
   $('p-daynote').textContent=wk&&!we?'Weekdays. Weekends off, so lie-ins stay lie-ins.':dayOn.every(Boolean)?'Every day. Brave.':dayOn.some(Boolean)?dayOn.filter(Boolean).length+' days a week.':'No alarm days set.';
 }
-SCREEN_HOOKS.p1=renderP1;
+SCREEN_HOOKS.p1=()=>{renderP1(); $('p-games').textContent=ON().length+' of 5 on'; $('p-habits').textContent=HABITS.length+' habits'; document.querySelector('#p1 .mute').textContent=NAME; document.querySelector('#p1 .av').textContent=NAME[0]; document.querySelector('#p1 .av').style.background=SWATCH[myColor];};
 $('p-minus').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderP1();syncAlarm();};
 $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();syncAlarm();};
 $('p-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayOn[+b.dataset.d]^=1;renderP1();});
 $('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);$('p-bars').classList.toggle('on',on);};
 $('p-bars').classList.add('on');
 function syncAlarm(){ if($('m1').dataset.state==='sleep'){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
+
+/* ---------- Setup S1-S3 ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let fromSettings=false;
+const APPS=['Instagram','TikTok','X','YouTube','News']; let appsOn=new Set(['Instagram']);
+function renderS1(){ $('s1-time').textContent=hm(ALARM); $('s1-apps').innerHTML=APPS.map(a=>`<button class="schip tap${appsOn.has(a)?' on':''}" data-a="${a}">${a}</button>`).join(''); }
+SCREEN_HOOKS.s1=renderS1;
+$('s1-apps').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;appsOn.has(b.dataset.a)?appsOn.delete(b.dataset.a):appsOn.add(b.dataset.a);renderS1();});
+$('s1-m').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderS1();syncAlarm();}; $('s1-p').onclick=()=>{ALARM=(ALARM+5)%1440;renderS1();syncAlarm();};
+$('s1-go').onclick=()=>{ const v=$('s1-name').value.replace(/[<>&"']/g,'').trim(); NAME=v?v.charAt(0).toUpperCase()+v.slice(1):'Celina'; fromSettings=false; show('s2'); };
+const SWATCH=['var(--orange)','var(--violet)','var(--mint)','var(--pink)','var(--sun)']; let myColor=0;
+let HAB_ALL=['Drink water','Open curtains','Stretch','Make the bed']; let habOn=new Set(['Drink water','Open curtains','Stretch']);
+const HAB_LONG={'Drink water':'Drink a glass of water','Open curtains':'Open the curtains','Stretch':'Stretch for one minute'};
+function renderS2(){
+  $('s2-steps').style.visibility=fromSettings?'hidden':''; $('s2-go').textContent=fromSettings?'Save':'Save and continue';
+  $('s2-pic').textContent=NAME[0]; $('s2-pic').style.background=SWATCH[myColor];
+  $('s2-sw').innerHTML=SWATCH.map((c,i)=>`<button class="${i===myColor?'on':''}" style="background:${c}" data-c="${i}" aria-label="Colour ${i+1}"></button>`).join('');
+  $('s2-games').innerHTML=GAMES.map(g=>`<div class="grow${g.off?' off':''}"><span class="sq" style="background:${g.color}">${g.n}</span><div class="t"><b>${g.name}</b>${g.id==='xw'?'<small>Always on</small>':''}</div>
+    <button class="toggle${g.off?'':' on'}${g.id==='xw'?' lock':''}" data-g="${g.id}" role="switch" aria-checked="${!g.off}" aria-label="${g.name}"></button></div>`).join('')+
+    `<div class="grow"><div class="t"><b>Morning music</b><small>Soft ambient sounds while you play</small></div><button class="toggle${$('p-music').classList.contains('on')?' on':''}" id="s2-music" role="switch" aria-label="Morning music"></button></div>`;
+  $('s2-habits').innerHTML=HAB_ALL.map(h=>`<button class="schip tap${habOn.has(h)?' on':''}" data-h="${h}">${h}</button>`).join('')+`<button class="schip add tap" id="s2-add">+ Add your own</button>`;
+}
+SCREEN_HOOKS.s2=renderS2;
+$('s2-sw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;myColor=+b.dataset.c;renderS2();});
+$('s2-games').addEventListener('click',e=>{const t=e.target.closest('[data-g]'); if(t){const g=GAMES.find(x=>x.id===t.dataset.g); g.off=!g.off; renderS2(); return;}
+  if(e.target.closest('#s2-music')) $('p-music').click(), renderS2(); });
+$('s2-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]'); if(h){habOn.has(h.dataset.h)?habOn.delete(h.dataset.h):habOn.add(h.dataset.h);renderS2();return;}
+  const a=e.target.closest('#s2-add'); if(a&&!a.querySelector('input')){a.innerHTML='<input maxlength="18" placeholder="e.g. Feed the cat" aria-label="New habit">';const i=a.querySelector('input');i.focus();
+    const done=()=>{const v=i.value.replace(/[<>&"']/g,'').trim(); if(v&&!HAB_ALL.includes(v)){HAB_ALL.push(v);habOn.add(v);} renderS2();};
+    i.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); i.addEventListener('blur',done);} });
+$('s2-go').onclick=()=>{ applyHabits(); if(fromSettings){fromSettings=false;show('p1');} else show('s3'); };
+function applyHabits(){ HABITS.length=0; HAB_ALL.filter(h=>habOn.has(h)).forEach(h=>HABITS.push(HAB_LONG[h]||h)); S.habits=HABITS.map(()=>false); }
+let MEMBERS=[{n:'Celina',c:'var(--orange)',st:'You'},{n:'Emily',c:'var(--violet)',st:'Joined'},{n:'Sam',c:'var(--mint)',st:'Joined'},{n:'Priya',c:'var(--mint)',st:'Joined'},{n:'Jordan',c:'var(--pink)',st:'Joined'},{n:'Alex',c:'#cfc6e6',st:'Invite sent'}];
+function renderS3(newOne){
+  $('s3-steps').style.visibility=fromSettings?'hidden':''; MEMBERS[0].n=NAME; MEMBERS[0].c=SWATCH[myColor];
+  $('s3-go').textContent=fromSettings?'Done':'Done, wake me at '+hm(ALARM);
+  $('s3-mem').innerHTML=MEMBERS.map((m,i)=>`<div class="mrow${i===newOne?' new':''}"><div class="av" style="background:${m.c}">${F(m.n)[0].toUpperCase()}</div>${esc(F(m.n))}<span class="st${m.st==='Invite sent'?' inv':''}">${m.st}</span></div>`).join('');
+}
+SCREEN_HOOKS.s3=()=>renderS3();
+$('s3-form').onsubmit=e=>{e.preventDefault(); const v=$('s3-in').value.replace(/[<>&"']/g,'').trim(); if(!v)return; MEMBERS.push({n:v,c:SWATCH[MEMBERS.length%5],st:'Invite sent'}); $('s3-in').value=''; renderS3(MEMBERS.length-1); };
+$('s3-share').onclick=async()=>{ try{ await navigator.clipboard.writeText('Join my Daybreak team with code DAWN-42'); toast('Invite copied'); }catch(e){ toast('Code: DAWN-42'); } };
+$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} try{localStorage.setItem('daybreak-setup','1');}catch(e){} toSleep(); };
+document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
+
+/* laptop frame: scale the phone to fit the window */
+function fit(){ const ph=$('phone'); const framed=innerWidth>=600&&innerHeight>=760; ph.style.transform=framed&&innerHeight<884?`scale(${(innerHeight-60)/844})`:''; }
+addEventListener('resize',fit); fit();
+
+/* first run opens setup; add #setup to the URL to see it again */
+try{ if(!localStorage.getItem('daybreak-setup')||location.hash==='#setup') show('s1'); }catch(e){ show('s1'); }
 
 /* stage helper: backtick on the alarm screen rings now */
 document.addEventListener('keydown',e=>{ if(e.key==='`'&&current==='m1'&&$('m1').dataset.state==='sleep'){ $('b-sleep').click(); } });

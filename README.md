@@ -18,11 +18,21 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 4. **Check-in**: your time, confetti, today's weather and how you feel.
 5. **Start your day**: today's morning stats and three habits to tick off. *Start my day* loops back to the alarm for the next demo.
 
+## Everything else in v3
+
+- **First-time setup** (shown the first time the page opens, or add `#setup` to the URL): name and wake-up time, pick your games and habits, Team Dawn with invite code DAWN-42.
+- **Games**: Sunrise Sort (sort the colours into jars), Odd One Out (5 rounds, harder each time), Birdsong (repeat the song, up to 5 notes), Quick Maths (reach 211 from the tiles). Finishing all of them opens **All done** with a bonus puzzle.
+- **Word of the day** with pronunciation and yesterday's word quiz.
+- **Friends tab**: team leaderboard with moods and a nudge, plus best scores by game.
+- **Me tab**: alarm time and days (feeds the alarm screen), morning music toggle, links back to games, habits and team.
+
 ## Stage shortcuts
 
-- Crossword: long-press the "Mini crossword" title, or press the backtick key, to fill the grid.
+- Any game, including the crossword: long-press its title, or press the backtick key, to finish it instantly.
 - Alarm screen: backtick rings the alarm.
-- Laptop typing: letters, Backspace, Tab or Enter for the next clue, Space to switch direction, arrow keys.
+- Laptop typing in the crossword: letters, Backspace, Tab or Enter for the next clue, Space to switch direction, arrow keys.
+
+All names, times and team data are made up for the demo.
 
 ## The puzzle
 
