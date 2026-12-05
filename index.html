@@ -162,6 +162,10 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 /* ---------- M2 / M5 Today ---------- */
 #today{padding-bottom:0}
 .greet{font-weight:600;font-size:15px;color:var(--mute);margin-top:6px}
+.t-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.t-top .greet{margin:0}
+.musicbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:var(--bd);background:var(--card);color:var(--ink);font:700 13px var(--body);box-shadow:var(--sh,0 6px 16px rgba(36,18,58,.12))}
+.musicbtn .bars{display:none;margin-left:0}.musicbtn.on{background:var(--ink);color:#fff}.musicbtn.on .bars{display:inline-flex}.musicbtn.on .bars i{background:var(--sun)}
+.musicbtn.on #t-music-l{display:none}
 .prog{display:flex;align-items:center;gap:12px;margin:12px 0 12px}
 .dots{display:flex;gap:6px;flex:1}
 .dots i{flex:1;height:10px;border-radius:5px;background:rgba(36,18,58,.12)}
@@ -526,7 +530,8 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
 
   <!-- M2 / M5 Today -->
   <section class="screen" id="today" aria-label="Today">
-    <p class="greet" id="t-greet">Good morning, Celina</p>
+    <div class="t-top"><p class="greet" id="t-greet">Good morning, Celina</p>
+      <button class="musicbtn tap" id="t-music" aria-pressed="false" aria-label="Play morning ambient music"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span id="t-music-l">Morning ambient</span><span class="bars" id="t-bars"><i></i><i></i><i></i><i></i></span></button></div>
     <div class="card tup" id="t-up"><div class="wu-hd"><b id="m1-fr">Who’s up</b><small id="m1-fr2">Team Dawn</small></div>
       <div class="tup-row" id="wu-list"></div><p class="tup-note" id="tup-note"></p></div>
     <h1>Today's five</h1>
@@ -675,7 +680,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
       <p id="p-daynote">Weekdays. Weekends off, so lie-ins stay lie-ins.</p></div>
     <p class="caps mute" style="margin-top:18px;font-size:12px">Your morning</p>
     <div class="card srows">
-      <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>Soft ambient sounds</small></div><button class="toggle on" id="p-music" role="switch" aria-checked="true" aria-label="Morning music"></button></div>
+      <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>Soft ambient sounds</small></div><button class="toggle" id="p-music" role="switch" aria-checked="false" aria-label="Morning music"></button></div>
       <div class="srow"><div class="t"><b>Bedtime nudge</b><small id="p-bed-t">Nudge at 22:30</small></div><button class="toggle on" id="p-bed" role="switch" aria-checked="true" aria-label="Bedtime nudge"></button></div>
       <div class="srow"><div class="t"><b>Crossword hints</b><small>Show right and wrong letters as you type</small></div><button class="toggle on" id="p-hints" role="switch" aria-checked="true" aria-label="Crossword hints"></button></div>
       <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
@@ -746,7 +751,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
     <button class="btn tap" id="e1-save">Save and go to sleep</button>
   </section>
 
-  <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="games">Games</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
+  <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
   <div class="toast" id="toast" role="status"></div>
 </div>
 
@@ -790,7 +795,7 @@ const SCREEN_HOOKS={};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); bonusRound=false; show(b.dataset.back||'today');}});
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{
   const t=b.dataset.tab;
-  if(t==='today'||t==='games') show('today');
+  if(t==='today') show('today');
   else if(t==='friends') ($('l1')?show('l1'):toast('Leaderboard coming next'));
   else ($('p1')?show('p1'):toast('Settings coming next'));
 });
@@ -801,6 +806,7 @@ function stopTimers(){timers.forEach(clearInterval);timers=[];}
 let audio, ringLoop, vibLoop;
 function setDate(){const d=new Date();$('lk-date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','');$('m1date').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').toUpperCase();}
 setDate();
+let ringBus=null;
 function chime(){
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
@@ -808,7 +814,8 @@ function chime(){
     const notes=[659.25,783.99,987.77,1318.5]; const t=audio.currentTime;
     notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;
       g.gain.setValueAtTime(0,t+i*.16);g.gain.linearRampToValueAtTime(.22,t+i*.16+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.9);
-      o.connect(g).connect(audio.destination);o.start(t+i*.16);o.stop(t+i*.16+1);});
+      if(!ringBus){ringBus=audio.createGain();ringBus.connect(audio.destination);} ringBus.gain.cancelScheduledValues(t); ringBus.gain.setValueAtTime(1,t);
+      o.connect(g).connect(ringBus);o.start(t+i*.16);o.stop(t+i*.16+1);});
   }catch(e){}
 }
 let wakeLock=null, ringing=false, sleepT=null;
@@ -828,7 +835,7 @@ function ring(){
   vib([400,200,400]); vibLoop=setInterval(()=>vib([400,200,400]),1500);
 }
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
-function stopRing(){ringing=false;clearTimeout(sleepT);clearInterval(ringLoop);clearInterval(vibLoop);vib(0);try{wakeLock&&wakeLock.release();}catch(e){}wakeLock=null;}
+function stopRing(){ringing=false;try{if(ringBus){ringBus.gain.cancelScheduledValues(audio.currentTime);ringBus.gain.setValueAtTime(0,audio.currentTime);}}catch(e){}clearTimeout(sleepT);clearInterval(ringLoop);clearInterval(vibLoop);vib(0);try{wakeLock&&wakeLock.release();}catch(e){}wakeLock=null;}
 $('soundhint').onclick=e=>{ e.stopPropagation(); unlockAudio(); chime(); setTimeout(()=>$('soundhint').hidden=audio&&audio.state==='running',300); };
 /* Demo: tap the lock-screen clock (or press backtick) to fast-forward to one minute before the alarm; it rings 3 seconds later */
 function sleepNow(){
@@ -1296,7 +1303,11 @@ SCREEN_HOOKS.p1=()=>{renderP1(); renderBedRow(); $('p-games').textContent=ON().l
 $('p-minus').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderP1();syncAlarm();};
 $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();syncAlarm();};
 $('p-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayOn[+b.dataset.d]^=1;renderP1();});
-$('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);$('p-bars').classList.toggle('on',on);musicFor(current);};
+function syncMusicUI(){ const on=$('p-music').classList.contains('on'), playing=!!pad;
+  $('p-bars').classList.toggle('on',playing); const b=$('t-music'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);
+  $('t-bars').classList.toggle('on',playing); b.setAttribute('aria-label',on?'Pause morning ambient music':'Play morning ambient music'); }
+$('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);musicFor(current);};
+$('t-music').onclick=()=>{ unlockAudio(); $('p-music').click(); };
 $('p-bars').classList.add('on');
 $('p-hints').onclick=()=>{ HINTS=!HINTS; $('p-hints').classList.toggle('on',HINTS); $('p-hints').setAttribute('aria-checked',HINTS); };
 $('p-reset').onclick=()=>{ toSleep(); save(); toast('Fresh morning'); };
@@ -1442,7 +1453,7 @@ function padStart(){
         pad.next+=beat; pad.step++; } },100);
   }catch(e){} }
 function padStop(){ if(!pad)return; const p=pad; pad=null; clearInterval(p.timer); try{ p.out.gain.setTargetAtTime(0,audio.currentTime,.25); setTimeout(()=>p.out.disconnect(),1500);}catch(e){} }
-function musicFor(id){ const on=$('p-music').classList.contains('on')&&['today','m3','m4','g1','g2','g4','m2a','l1','p1'].includes(id)&&S.alarmAt; on?padStart():padStop(); }
+function musicFor(id){ const on=$('p-music').classList.contains('on')&&['today','m3','m4','g1','g2','g4','m2a','l1','p1','m6','g5'].includes(id); on?padStart():padStop(); syncMusicUI(); }
 
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v3', today=()=>new Date().toDateString();
@@ -1454,7 +1465,7 @@ function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }c
   applyHabits(); $('s1-name').value=NAME;
   BED_ON=d.bed!==false; TONIGHT=d.TONIGHT||[]; if(d.day===today()){ PLAN=d.PLAN||[]; planDone=d.planDone||[]; }
   if(d.hints===false){ HINTS=false; $('p-hints').classList.remove('on'); $('p-hints').setAttribute('aria-checked','false'); }
-  if(d.music===false){ $('p-music').classList.remove('on'); $('p-bars').classList.remove('on'); }
+  if(d.music===true){ $('p-music').classList.add('on'); $('p-music').setAttribute('aria-checked','true'); }
   if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
   syncAlarm(); }
 document.addEventListener('click',()=>setTimeout(save,0)); document.addEventListener('change',()=>setTimeout(save,0));
