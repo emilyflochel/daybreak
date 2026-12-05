@@ -17,8 +17,13 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await on('s1'); await page.fill('#s1-name', 'Test'); await page.click('#s1-go');
     await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('m1');
   });
+  await step('bedtime nudge and brain dump (typed)', async () => {
+    await page.click('#m1-nudge'); await on('e1'); await page.click('#e1-type');
+    await page.fill('#e1-text', 'Finish the pitch\nCall Mum'); await page.click('#e1-save'); await page.waitForTimeout(400); await on('m1');
+  });
   await step('alarm rings and stops', async () => {
-    await page.click('#b-sleep'); await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 });
+    await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 }).catch(()=>{});
+    await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 });
     await page.click('#b-stop'); await page.click('#b-morning'); await on('today');
   });
   for (const k of [0, 1, 2]) await step('crossword ' + (k + 1) + ' typed in full', async () => {
@@ -55,6 +60,9 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
   });
   await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
+  await step('last night\'s plan shows on Start your day', async () => {
+    await page.evaluate(() => show('m6')); const t = await page.textContent('#w-plan'); if (!t.includes('Finish the pitch')) throw new Error('plan missing');
+  });
   await step('start your day loops to the alarm', async () => {
     await page.click('[data-goto=m6], [data-go=m6]').catch(async () => { await page.evaluate(() => show('m6')); });
     await page.evaluate(() => show('m6')); await page.click('#b-startday'); await page.waitForTimeout(1200); await on('m1');

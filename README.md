@@ -34,6 +34,11 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 All names, times and team data are made up for the demo.
 
+## Evenings
+
+- **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours"). It shows on the night screen; switch it off in Settings.
+- **What do you want to achieve tomorrow?** Tap the nudge, tap the mic and just say it. It's split into a short list you can trim, then *Save and go to sleep*. The next morning it appears on *Start your day*, after the games, to tick off. Voice uses the browser's speech recognition (Chrome, Edge, Safari); anywhere it isn't available or the mic is blocked, you type instead. The claude.ai artifact viewer blocks the microphone, so open `index.html` directly in Chrome or Safari to demo voice.
+
 ## The puzzles
 
 Three hand-made 5x5 puzzles rotate by day. Each has one personal clue (pink dot). Edit `PUZZLES` in the script to change them; `#` is a black square.

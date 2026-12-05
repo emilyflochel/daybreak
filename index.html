@@ -389,6 +389,34 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .mrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(36,18,58,.1);font-weight:700}
 .mrow:last-child{border:0}.mrow .st{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}.mrow .st.inv{color:var(--orange)}
 .mrow.new{animation:rise .35s var(--ease)}
+/* ---------- Evening: bedtime nudge + brain dump ---------- */
+.nudgecard{display:flex;gap:12px;align-items:center;margin-top:18px;background:var(--card);color:var(--ink);border:var(--bd);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);width:100%;text-align:left;animation:rise .45s var(--ease) both}
+.nudgecard .ic{width:36px;height:36px;border-radius:10px;background:var(--violet);border:var(--bd);display:grid;place-items:center;font-size:18px;flex:none}
+.nudgecard b{display:block;font-size:15px}.nudgecard small{display:block;font-size:13px;color:var(--mute)}
+.nudgecard .tm{font-size:12px;font-weight:700;color:var(--mute);align-self:flex-start;margin-left:auto}
+#e1{background:linear-gradient(180deg,#24123a 0%,#3a1f5c 100%);color:#fff}
+#e1 .back{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+#e1 .lead{color:rgba(255,255,255,.75);font-size:15px;margin-top:10px}
+#e1 h1{font-size:32px;margin-top:6px}
+.micwrap{position:relative;display:grid;place-items:center;margin:26px auto 10px;width:150px;height:150px}
+.mic{width:116px;height:116px;border-radius:50%;background:var(--orange);border:2px solid #fff;display:grid;place-items:center;color:#fff;position:relative;z-index:1;box-shadow:0 10px 30px rgba(255,91,31,.4)}
+.mic svg{width:44px;height:44px}
+.micwrap.on::before,.micwrap.on::after{content:"";position:absolute;inset:12px;border-radius:50%;border:2px solid var(--orange);animation:pulse 1.4s ease-out infinite}
+.micwrap.on::after{animation-delay:.7s}
+.micwrap.on .mic{background:#fff;color:var(--orange)}
+.miclabel{text-align:center;font-weight:700;font-size:15px;min-height:22px}
+.said{margin-top:16px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.25);border-radius:18px;padding:14px 16px;min-height:96px}
+.said .live{color:rgba(255,255,255,.6);font-style:italic}
+.said textarea{width:100%;min-height:96px;background:none;border:0;color:#fff;font:500 17px/1.4 "DM Sans",sans-serif;resize:none;outline:none}
+.said textarea::placeholder{color:rgba(255,255,255,.45)}
+.goals{display:grid;gap:8px;margin-top:4px}
+.goal{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px}
+.goal::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--sun);flex:none}
+.goal button{margin-left:auto;color:rgba(255,255,255,.5);font-size:18px;width:28px;text-align:center}
+.typelink{display:block;margin:10px auto 0;color:rgba(255,255,255,.8);font-weight:700;font-size:14px;text-decoration:underline;text-align:center}
+#e1 .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.plan{margin-top:14px;padding:12px 16px;text-align:left;background:#ece4ff}
+.plan .habit .bx{border-radius:50%}
 </style>
 </head>
 <body>
@@ -403,6 +431,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
       <div class="m1-part p-sleep">
         <div class="alarmpill">⏰ Alarm set for 7:00</div>
         <p style="margin-top:14px;opacity:.85;max-width:280px">Your phone is still your alarm. It just opens Daybreak instead of your feed.</p>
+        <button class="nudgecard tap" id="m1-nudge"><div class="ic">🌙</div><div><b>Phone down in 30 to get 8 hours</b><small>Tap to say what you want to achieve tomorrow</small></div><span class="tm">22:30</span></button>
       </div>
       <div class="m1-part p-ring">
         <div class="alarmpill"><span class="bell">⏰</span> Daybreak alarm</div>
@@ -478,6 +507,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
       <div class="stats"><div><span class="num" id="w-games">1</span><small id="w-gl">game</small></div><div><span class="num" id="w-fast">1:24</span><small>fastest</small></div><div><span class="num" id="w-streak">6</span><small>day streak</small></div></div>
       <p>Your feeds are always there. Your morning was better.</p>
     </div>
+    <div class="card plan" id="w-plan" hidden></div>
     <div class="card habits"><div class="caps mute" style="font-size:12px">Your morning habits</div><div id="w-habits"></div></div>
     <div class="spacer"></div>
     <button class="btn tap" id="b-startday">Start my day</button>
@@ -584,6 +614,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <p class="caps mute" style="margin-top:18px;font-size:12px">Your morning</p>
     <div class="card srows">
       <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>Soft ambient sounds</small></div><button class="toggle on" id="p-music" role="switch" aria-checked="true" aria-label="Morning music"></button></div>
+      <div class="srow"><div class="t"><b>Bedtime nudge</b><small id="p-bed-t">Nudge at 22:30</small></div><button class="toggle on" id="p-bed" role="switch" aria-checked="true" aria-label="Bedtime nudge"></button></div>
       <div class="srow"><div class="t"><b>Crossword hints</b><small>Show right and wrong letters as you type</small></div><button class="toggle on" id="p-hints" role="switch" aria-checked="true" aria-label="Crossword hints"></button></div>
       <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small id="p-habits">Water, curtains, stretch</small></div><span class="chev">›</span></button>
@@ -638,6 +669,19 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <div class="card mem" id="s3-mem"></div>
     <div class="spacer"></div>
     <button class="btn tap" id="s3-go" style="flex:none">Done, wake me at 7:00</button>
+  </section>
+
+  <!-- E1 Before bed: brain dump -->
+  <section class="screen" id="e1" aria-label="Before bed">
+    <div class="topbar" style="margin-bottom:6px"><button class="back tap" id="e1-back" aria-label="Back">←</button><h3 style="color:#fff">Before bed</h3><span style="width:44px"></span></div>
+    <h1>What do you want to achieve tomorrow?</h1>
+    <p class="lead" id="e1-lead">Just say it. We’ll show it to you after your morning games.</p>
+    <div class="micwrap" id="e1-wrap"><button class="mic tap" id="e1-mic" aria-label="Start speaking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <p class="miclabel" id="e1-label">Tap and talk</p>
+    <div class="said" id="e1-said"><span class="live">Like: “Finish the pitch deck, call Mum, go for a run.”</span></div>
+    <button class="typelink" id="e1-type">Rather type it?</button>
+    <div class="spacer"></div>
+    <button class="btn tap" id="e1-save">Save and go to sleep</button>
   </section>
 
   <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="games">Games</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
@@ -721,7 +765,7 @@ function stopRing(){clearInterval(ringLoop);clearInterval(vibLoop);vib(0);clearI
 $('soundhint').onclick=()=>{ unlockAudio(); chime(); setTimeout(()=>$('soundhint').hidden=audio&&audio.state==='running',300); };
 $('b-sleep').onclick=()=>{
   unlockAudio(); clearInterval(armTimer); armTimer=null; $('armed-note').hidden=true; $('b-real').hidden=true;
-  $('b-sleep').disabled=true; $('b-sleep').textContent='Sleeping…';
+  $('b-sleep').disabled=true; $('b-sleep').textContent='Sleeping…'; $('m1-nudge').hidden=true;
   setTimeout(ring,3000);
 };
 /* Real mode: rings at the set time while this page stays open (a web page can't wake a locked phone) */
@@ -735,7 +779,7 @@ $('b-real').onclick=()=>{
   armTimer=setInterval(tick,1000); $('armed-note').hidden=false; tick();
   $('b-real').textContent='Cancel the real alarm';
 };
-$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1-fr').textContent=F('Emily')+' and Jack are up'; $('m1-fr2').textContent=F('Emily')+' did the crossword in 1:12'; document.querySelector('#m1 .friendcard .av').textContent=F('Emily')[0]; $('m1').dataset.state='up';};
+$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1-fr').textContent=F('Emily')+' and Jack are up'; $('m1-fr2').textContent=F('Emily')+' did the crossword in 1:12'; document.querySelector('#m1 .friendcard .av').textContent=F('Emily')[0]; $('m1').dataset.state='up';};
 $('b-morning').onclick=()=>show('today');
 function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();$('b-sleep').disabled=false;$('b-sleep').textContent='Go to sleep (demo: rings in 3s)';$('b-real').hidden=false;show('m1');}
 
@@ -941,7 +985,7 @@ SCREEN_HOOKS.m6=()=>{
   $('w-gl').textContent=n===1?'game':'games';
   countUp($('w-games'),n); countUp($('w-streak'),6);
   if(fast) countUp($('w-fast'),fast,fmt); else $('w-fast').textContent='–';
-  anim($('w-card'),'go'); renderHabits();
+  anim($('w-card'),'go'); renderHabits(); renderPlan();
 };
 $('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(()=>{toSleep();save();},900);};
 
@@ -1169,7 +1213,7 @@ function renderP1(){
   const wk=dayOn.slice(0,5).every(Boolean), we=dayOn.slice(5).some(Boolean);
   $('p-daynote').textContent=wk&&!we?'Weekdays. Weekends off, so lie-ins stay lie-ins.':dayOn.every(Boolean)?'Every day. Brave.':dayOn.some(Boolean)?dayOn.filter(Boolean).length+' days a week.':'No alarm days set.';
 }
-SCREEN_HOOKS.p1=()=>{renderP1(); $('p-games').textContent=ON().length+' of 5 on'; $('p-habits').textContent=HABITS.length+' habits'; document.querySelector('#p1 .mute').textContent=NAME; document.querySelector('#p1 .av').textContent=NAME[0]; document.querySelector('#p1 .av').style.background=SWATCH[myColor];};
+SCREEN_HOOKS.p1=()=>{renderP1(); renderBedRow(); $('p-games').textContent=ON().length+' of 5 on'; $('p-habits').textContent=HABITS.length+' habits'; document.querySelector('#p1 .mute').textContent=NAME; document.querySelector('#p1 .av').textContent=NAME[0]; document.querySelector('#p1 .av').style.background=SWATCH[myColor];};
 $('p-minus').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderP1();syncAlarm();};
 $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();syncAlarm();};
 $('p-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayOn[+b.dataset.d]^=1;renderP1();});
@@ -1178,7 +1222,7 @@ $('p-bars').classList.add('on');
 $('p-hints').onclick=()=>{ HINTS=!HINTS; $('p-hints').classList.toggle('on',HINTS); $('p-hints').setAttribute('aria-checked',HINTS); };
 $('p-reset').onclick=()=>{ toSleep(); save(); toast('Fresh morning'); };
 $('p-full').onclick=()=>resetDemo(true);
-function syncAlarm(){ if(!armTimer) $('b-real').textContent='Ring at '+hm(ALARM)+' for real'; if($('m1').dataset.state==='sleep'&&!armTimer){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
+function syncAlarm(){ if(typeof renderNudge==='function') renderNudge(); if(!armTimer) $('b-real').textContent='Ring at '+hm(ALARM)+' for real'; if($('m1').dataset.state==='sleep'&&!armTimer){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
 
 /* ---------- Setup S1-S3 ---------- */
 let fromSettings=false;
@@ -1223,6 +1267,67 @@ $('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;}
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
 
+/* ---------- Evening: bedtime nudge + spoken brain dump ---------- */
+let BED_ON=true; const SLEEP_GOAL=8*60, WIND_DOWN=30;
+const bedtime=()=>(ALARM-SLEEP_GOAL+1440)%1440, nudgeAt=()=>(bedtime()-WIND_DOWN+1440)%1440;
+let TONIGHT=[];      // what you said tonight, shown tomorrow morning
+let PLAN=[];         // this morning's plan, from last night
+let planDone=[];
+function renderNudge(){
+  const card=$('m1-nudge'); if(!card) return;
+  card.hidden=!BED_ON||$('m1').dataset.state!=='sleep';
+  card.querySelector('b').textContent=TONIGHT.length?'All set for tomorrow':'Phone down in 30 to get 8 hours';
+  card.querySelector('small').textContent=TONIGHT.length?TONIGHT.length+(TONIGHT.length===1?' thing':' things')+' saved. Sleep well.':'Tap to say what you want to achieve tomorrow';
+  card.querySelector('.tm').textContent=hm(nudgeAt());
+}
+/* speech to text (Chrome, Edge, Safari). Falls back to typing. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, heard='', typed=false;
+function splitGoals(t){ return t.split(/[,.;\n]|\band then\b|\bthen\b|\balso\b|\band\b(?= [a-z]+ )/i).map(x=>x.replace(/[<>&"']/g,'').trim()).filter(x=>x.length>1).map(x=>x[0].toUpperCase()+x.slice(1)).slice(0,6); }
+function renderSaid(interim=''){
+  const box=$('e1-said');
+  if(typed) return;
+  const goals=splitGoals(heard);
+  box.innerHTML=goals.length||interim?`<div class="goals">${goals.map((g,i)=>`<div class="goal">${g}<button data-rm="${i}" aria-label="Remove">×</button></div>`).join('')}</div>${interim?`<p class="live" style="margin-top:6px">${esc(interim)}</p>`:''}`
+    :'<span class="live">Like: “Finish the pitch deck, call Mum, go for a run.”</span>';
+}
+function useTyping(msg){
+  typed=true; stopListening();
+  $('e1-said').innerHTML=`<textarea id="e1-text" placeholder="One thing per line" aria-label="What do you want to achieve tomorrow?"></textarea>`;
+  $('e1-text').value=splitGoals(heard).join('\n'); $('e1-text').focus();
+  $('e1-wrap').style.display='none'; $('e1-label').textContent=msg||''; $('e1-type').hidden=true;
+}
+function stopListening(){ listening=false; $('e1-wrap').classList.remove('on'); $('e1-mic').setAttribute('aria-label','Start speaking'); try{rec&&rec.stop();}catch(e){} }
+$('e1-mic').onclick=()=>{
+  if(!SR){ useTyping('Voice isn’t available in this browser, so type it instead.'); return; }
+  if(listening){ stopListening(); $('e1-label').textContent=heard?'Got it. Tap to add more.':'Tap and talk'; return; }
+  rec=new SR(); rec.lang='en-GB'; rec.interimResults=true; rec.continuous=true;
+  const base=heard?heard+', ':'';
+  rec.onresult=e=>{ let fin='',int=''; for(const r of e.results){ (r.isFinal?(fin+=r[0].transcript+', '):(int+=r[0].transcript)); } heard=(base+fin).replace(/,\s*$/,''); renderSaid(int); };
+  rec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') useTyping('Microphone is blocked here, so type it instead.'); else { stopListening(); $('e1-label').textContent='Didn’t catch that. Tap to try again.'; } };
+  rec.onend=()=>{ if(listening){ stopListening(); $('e1-label').textContent=heard?'Got it. Tap to add more.':'Tap and talk'; } };
+  try{ rec.start(); listening=true; $('e1-wrap').classList.add('on'); $('e1-label').textContent='Listening… tap when you’re done'; $('e1-mic').setAttribute('aria-label','Stop'); }
+  catch(e){ useTyping('Voice isn’t available here, so type it instead.'); }
+};
+$('e1-said').addEventListener('click',e=>{ const r=e.target.closest('[data-rm]'); if(!r)return; const g=splitGoals(heard); g.splice(+r.dataset.rm,1); heard=g.join(', '); renderSaid(); });
+$('e1-type').onclick=()=>useTyping('');
+SCREEN_HOOKS.e1=()=>{ typed=false; heard=TONIGHT.join(', '); $('e1-wrap').style.display=''; $('e1-type').hidden=false; $('e1-label').textContent=SR?'Tap and talk':'Type it below'; renderSaid(); if(!SR) useTyping('Voice isn’t available in this browser, so type it instead.'); };
+const leaveE1=()=>{ stopListening(); show('m1'); renderNudge(); };
+$('e1-back').onclick=leaveE1;
+$('e1-save').onclick=()=>{ stopListening(); TONIGHT=typed?($('e1-text').value.split('\n').map(x=>x.replace(/[<>&"']/g,'').trim()).filter(Boolean).slice(0,6)):splitGoals(heard);
+  leaveE1(); if(TONIGHT.length) toast('Saved for the morning'); save(); if(!armTimer) setTimeout(()=>$('b-sleep').click(),600); };
+/* morning: last night's plan moves into today */
+function wakePlan(){ if(TONIGHT.length){ PLAN=TONIGHT; TONIGHT=[]; planDone=PLAN.map(()=>false); } }
+function renderPlan(){
+  const el=$('w-plan'); if(!el) return; el.hidden=!PLAN.length;
+  el.innerHTML=`<div class="caps mute" style="font-size:12px">Last night you said you want to</div>${PLAN.map((g,i)=>`<button class="habit ${planDone[i]?'on':''}" data-p="${i}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${g}</button>`).join('')}`;
+}
+$('w-plan').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;planDone[i]=!planDone[i];b.classList.toggle('on',planDone[i]);});
+$('m1-nudge').onclick=()=>show('e1');
+/* settings row */
+function renderBedRow(){ $('p-bed-t').textContent=BED_ON?`Nudge at ${hm(nudgeAt())} to get 8 hours before your ${hm(ALARM)} alarm`:'Off'; $('p-bed').classList.toggle('on',BED_ON); $('p-bed').setAttribute('aria-checked',BED_ON); }
+$('p-bed').onclick=()=>{ BED_ON=!BED_ON; renderBedRow(); renderNudge(); };
+
 /* ---------- Morning music: a soft generated pad while you play ---------- */
 let pad=null;
 const CHORDS=[[261.63,329.63,392.0],[220.0,261.63,329.63],[174.61,220.0,261.63],[196.0,246.94,293.66]];
@@ -1241,11 +1346,12 @@ function musicFor(id){ const on=$('p-music').classList.contains('on')&&['today',
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v3', today=()=>new Date().toDateString();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify({day:today(),NAME,ALARM,dayOn,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),
-  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),hints:HINTS,S,wAnswered,nudged})); }catch(e){} }
+  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),hints:HINTS,bed:BED_ON,TONIGHT,PLAN,planDone,S,wAnswered,nudged})); }catch(e){} }
 function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!d)return;
   NAME=d.NAME||NAME; ALARM=d.ALARM??ALARM; dayOn=d.dayOn||dayOn; myColor=d.myColor||0;
   GAMES.forEach(g=>g.off=(d.off||[]).includes(g.id)); HAB_ALL=d.HAB_ALL||HAB_ALL; habOn=new Set(d.habOn||habOn); appsOn=new Set(d.apps||appsOn);
   applyHabits(); $('s1-name').value=NAME;
+  BED_ON=d.bed!==false; TONIGHT=d.TONIGHT||[]; if(d.day===today()){ PLAN=d.PLAN||[]; planDone=d.planDone||[]; }
   if(d.hints===false){ HINTS=false; $('p-hints').classList.remove('on'); $('p-hints').setAttribute('aria-checked','false'); }
   if(d.music===false){ $('p-music').classList.remove('on'); $('p-bars').classList.remove('on'); }
   if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
