@@ -220,6 +220,67 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .habit.on{color:var(--mute);font-weight:500}
 .habit.on .bx{background:var(--mint)}
 .habit.on .bx svg{stroke-dashoffset:0}
+/* ---------- Games shared ---------- */
+.gtitle{font-size:30px;margin-bottom:4px}
+.gsub{color:var(--mute);font-size:15px;line-height:1.35}
+.rounds{display:flex;align-items:center;gap:8px;margin:14px 0 12px;font-weight:700;font-size:13px;color:var(--mute)}
+.rounds i{flex:1;height:8px;border-radius:4px;background:rgba(36,18,58,.12);transition:background .25s}
+.board{background:var(--card);border:var(--bd);border-radius:22px;box-shadow:var(--sh);padding:14px}
+.foot{font-size:13px;font-weight:700;color:var(--mute);text-align:center;margin-top:auto;padding-top:16px}
+.row3{display:flex;gap:10px;align-items:center;margin-top:auto;padding-top:16px}
+.row3 .btn{min-height:54px;font-size:17px}
+/* Sunrise Sort */
+.jars{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px;padding:30px 10px 14px}
+.jar{position:relative;border:var(--bd);border-radius:16px;background:#fff;padding:6px;display:flex;flex-direction:column-reverse;gap:6px;height:212px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.jar.sel{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange)}
+.jar.full{background:#eafaf3}
+.tile{height:44px;border-radius:9px;border:var(--bd);display:grid;place-items:center;flex:none;transition:transform .2s var(--spring)}
+.jar.sel .tile:last-child{transform:translateY(-62px)}
+.tile svg{width:18px;height:18px}
+.slot{height:44px;border:1.5px dashed rgba(36,18,58,.25);border-radius:9px;flex:none}
+.cdots{display:flex;gap:6px;margin-top:10px}.cdots i{width:13px;height:13px;border-radius:50%;border:1.2px solid var(--ink)}
+.moves{text-align:center;min-width:64px}.moves small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mute)}.moves b{font-family:var(--head);font-size:24px}
+/* Odd one out */
+.ogrid{display:grid;gap:10px}
+.otile{aspect-ratio:1;border:var(--bd);border-radius:14px;background:#fff;display:grid;place-items:center;cursor:pointer}
+.otile svg{width:56%;height:56%}
+.otile.shake{animation:shk .25s ease-in-out}
+.otile.hit{background:var(--mint);animation:pop .22s var(--spring)}
+/* Birdsong */
+.birds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bird{aspect-ratio:1/1;border:var(--bd);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;position:relative;cursor:pointer;
+  transition:transform .12s ease-out,filter .15s,box-shadow .15s;filter:saturate(.75) brightness(1.04)}
+.bird svg{width:52px;height:52px}
+.bird.lit{filter:none;transform:scale(1.04);box-shadow:0 0 0 3px var(--ink),0 10px 28px rgba(36,18,58,.25)}
+.bird.lit::after{content:"♫";position:absolute;right:12px;top:6px;font-size:24px}
+.bird:active{transform:scale(.96)}
+.birds.wait .bird{pointer-events:none}
+.status{margin-top:14px;background:var(--ink);color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:700;font-size:15px}
+/* Quick maths */
+.target{background:var(--ink);color:#fff;border-radius:22px;text-align:center;padding:16px 0 18px;margin-top:14px}
+.target small{color:var(--sun);font-weight:700;font-size:12px;letter-spacing:.08em}
+.target .num{font-size:60px;display:block;margin-top:2px}
+.qtiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qt{flex:0 0 calc((100% - 40px)/6);height:54px;border:var(--bd);border-radius:12px;background:#fff;font-family:var(--head);font-weight:800;font-size:22px;text-align:center}
+.qt.used{background:#f3dcc6;color:rgba(36,18,58,.4);border-color:rgba(36,18,58,.35);pointer-events:none}
+.qt.sel{background:var(--sun)}
+.qt.new{animation:pop .22s var(--spring)}
+.qops{display:flex;gap:10px;margin-top:12px}
+.qop{flex:1;height:48px;border:var(--bd);border-radius:12px;background:var(--card);font-weight:800;font-size:20px;text-align:center}
+.qop.sel{background:var(--sun)}
+.working{margin-top:14px;padding:14px 16px;min-height:120px}
+.working .ln{font-family:var(--head);font-weight:800;font-size:19px;margin-top:4px}
+.working .pend{display:inline-block;width:42px;height:28px;border:1.5px dashed var(--orange);border-radius:7px;vertical-align:middle}
+.togo{color:var(--orange);font-weight:700;font-size:13px;margin-top:4px}
+/* G5 all done */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.trio>div{border:var(--bd);border-radius:16px;padding:12px 4px;text-align:center;box-shadow:var(--sh)}
+.trio .num{font-size:28px}.trio small{display:block;font-weight:700;font-size:12px;margin-top:2px}
+.rankcard{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-top:12px;text-align:left}
+.rankcard b{display:block;font-size:16px}.rankcard small{color:var(--mute);font-size:13px}
+.bonus{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-top:12px;text-align:left;border:1.5px dashed var(--violet);background:#ece4ff;border-radius:18px;width:100%}
+.bonus .ic{width:30px;height:30px;border-radius:9px;background:var(--violet);border:var(--bd);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.bonus b{display:block;font-size:15px}.bonus small{color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
@@ -310,6 +371,67 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <div class="card habits"><div class="caps mute" style="font-size:12px">Your morning habits</div><div id="w-habits"></div></div>
     <div class="spacer"></div>
     <button class="btn tap" id="b-startday">Start my day</button>
+  </section>
+
+  <!-- G1 Sunrise Sort -->
+  <section class="screen" id="g1" aria-label="Sunrise Sort">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Sunrise Sort</h3><span class="timer" id="g1-t">0:00</span></div>
+    <h1 class="gtitle">Sort the sunrise</h1>
+    <p class="gsub">Tap a jar, then another, to move the top colour. One colour per jar wins. Each colour has its own shape.</p>
+    <div class="board" style="margin-top:14px;padding:6px"><div class="jars" id="g1-jars"></div></div>
+    <div class="cdots" id="g1-dots"></div>
+    <div class="row3"><button class="btn ghost tap" id="g1-restart">Restart</button><div class="moves"><small>MOVES</small><b id="g1-moves">0</b></div><button class="btn tap" id="g1-undo">Undo</button></div>
+  </section>
+
+  <!-- G2 Odd One Out -->
+  <section class="screen" id="g2" aria-label="Odd One Out">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Odd One Out</h3><span class="timer" id="g2-t" style="background:var(--violet)">0:00</span></div>
+    <h1 class="gtitle">Spot the different one</h1>
+    <p class="gsub">One tile is not like the others. Find it fast.</p>
+    <div class="rounds" id="g2-r"></div>
+    <div class="board"><div class="ogrid" id="g2-grid"></div></div>
+    <p class="gsub" style="text-align:center;font-size:13px;font-weight:700;margin-top:12px">Gets trickier each round: smaller differences, more tiles.</p>
+    <p class="foot">Brain skill: attention to detail</p>
+  </section>
+
+  <!-- G3 Birdsong -->
+  <section class="screen" id="g3" aria-label="Birdsong">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Birdsong</h3><span class="timer" id="g3-t" style="background:var(--mint)">0:00</span></div>
+    <h1 class="gtitle">Repeat the song</h1>
+    <p class="gsub">4 birds sing and light up. Repeat the song, one note longer each round. One mistake ends it.</p>
+    <div class="rounds" id="g3-r"></div>
+    <div class="board"><div class="birds" id="g3-birds"></div></div>
+    <div class="status" id="g3-s">Listen…</div>
+    <p class="foot">Brain skill: memory. Best score = longest song.</p>
+  </section>
+
+  <!-- G4 Quick Maths -->
+  <section class="screen" id="g4" aria-label="Quick Maths">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Quick Maths</h3><span class="timer" id="g4-t">0:00</span></div>
+    <h1 class="gtitle">Hit the number</h1>
+    <p class="gsub">Use the tiles and + − × ÷ to reach the target. Each tile once.</p>
+    <div class="target"><small>TARGET</small><span class="num" id="g4-target">211</span></div>
+    <div class="qtiles" id="g4-tiles"></div>
+    <div class="qops" id="g4-ops"></div>
+    <div class="card working"><div class="caps mute" style="font-size:12px">Your working</div><div id="g4-work"></div></div>
+    <div class="row3"><button class="btn ghost tap" id="g4-undo">Undo</button><button class="btn ghost tap" id="g4-reset">Reset</button><button class="btn tap" id="g4-check">Check</button></div>
+  </section>
+
+  <!-- G5 All done -->
+  <section class="screen" id="g5" aria-label="All done" style="text-align:center">
+    <div class="badge" id="g5-badge" style="width:170px;height:170px;margin-top:8px">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><polygon class="starpoly" fill="#ffc531" stroke="#24123a" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <span class="num" style="font-size:44px">5/5</span>
+    </div>
+    <h1 style="font-size:30px">You won your morning</h1>
+    <div class="trio"><div style="background:var(--pink)"><span class="num" id="g5-total">8:40</span><small>Total time</small></div>
+      <div style="background:var(--violet)"><span class="num" id="g5-xw">1:24</span><small>Crossword</small></div>
+      <div style="background:var(--mint)"><span class="num">6</span><small>Day streak</small></div></div>
+    <div class="card rankcard"><div class="av" style="background:var(--orange);width:34px;height:34px;border-radius:17px;font-size:14px">C</div>
+      <div><b id="g5-rank">2nd in Team Dawn today</b><small id="g5-rank2">17 seconds behind Emily</small></div></div>
+    <button class="bonus tap" id="g5-bonus"><div class="ic">+</div><div><b>Bonus round: new puzzle</b><small>Just for fun. Doesn't count toward the leaderboard.</small></div></button>
+    <div class="spacer"></div>
+    <div style="display:grid;gap:12px"><button class="btn tap" data-goto="m6">OK, I'm up</button><button class="btn ghost tap" data-goto="l1">See the leaderboard</button></div>
   </section>
 
   <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="games">Games</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
@@ -538,7 +660,7 @@ $('c-chips').addEventListener('click',e=>{
 let afterSolved='today';
 function showSolved(title,secs,timeText){
   $('m4').querySelector('h1').textContent=title;
-  $('c-time').textContent=timeText||fmt(secs);
+  $('c-time').textContent=timeText||fmt(secs); $('c-time').style.fontSize=(timeText&&timeText.length>5)?'30px':'';
   const n=doneCount();
   const first=n===1&&S.done.xw;
   $('c-sub').textContent=n+' of 5 done.'+(first?' Quick check-in.':'');
@@ -578,6 +700,146 @@ SCREEN_HOOKS.m6=()=>{
   anim($('w-card'),'go'); renderHabits();
 };
 $('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(toSleep,900);};
+
+/* ---------- Games shared ---------- */
+document.querySelectorAll('.starpoly').forEach(p=>p.setAttribute('points',$('c-star').getAttribute('points')));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]'); if(g){ const id=g.dataset.goto; $(id)?show(id):toast('Coming next'); }});
+function gameClock(el){ const t0=Date.now(); stopTimers(); $(el).textContent='0:00'; timers.push(setInterval(()=>$(el).textContent=fmt((Date.now()-t0)/1000),250)); return ()=>Math.max(1,Math.round((Date.now()-t0)/1000)); }
+let bonusRound=false;
+function finishGame(id,title,badge){
+  const secs=G.elapsed(); stopTimers();
+  if(bonusRound){ bonusRound=false; toast('Bonus solved in '+fmt(secs)+'. Just for fun.'); setTimeout(()=>show('g5'),700); return; }
+  S.done[id]=true; S.times[id]=secs;
+  setTimeout(()=>showSolved(title,secs,badge),650);
+}
+const G={elapsed:()=>0};
+window.start_sort=()=>startSort(); window.start_odd=()=>startOdd(); window.start_bird=()=>startBird(); window.start_maths=()=>startMaths();
+// demo shortcut: long-press a game title, or backtick, wins it
+const DEMO_WIN={};
+document.querySelectorAll('.gt').forEach(t=>{let h;t.addEventListener('pointerdown',()=>h=setTimeout(()=>DEMO_WIN[current]&&DEMO_WIN[current](),700));
+  ['pointerup','pointerleave'].forEach(ev=>t.addEventListener(ev,()=>clearTimeout(h)));});
+document.addEventListener('keydown',e=>{ if(e.key==='`'&&DEMO_WIN[current]) DEMO_WIN[current](); });
+
+/* ---------- G1 Sunrise Sort ---------- */
+const SC=[{c:'#e8384f',s:'<circle cx="9" cy="9" r="4.5" fill="#fff" stroke="#24123a" stroke-width="1.5"/>'},
+  {c:'#ffc531',s:'<rect x="4.5" y="4.5" width="9" height="9" rx="1.5" fill="#24123a"/>'},
+  {c:'#3d6cf0',s:'<path d="M9 3v12M3 9h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  {c:'#ff8fc0',s:'<path d="M3.5 9h11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>'},
+  {c:'#7d4bd6',s:'<path d="M9 2.5l2 4.3 4.6.5-3.4 3.1 1 4.6L9 12.6 4.8 15l1-4.6L2.4 7.3l4.6-.5z" fill="#fff"/>'},
+  {c:'#4bb84b',s:'<path d="M9 3l6 6-6 6-6-6z" fill="#fff" stroke="#24123a" stroke-width="1.2"/>'}];
+const SORT_START=[[5,4,2,0],[3,3,3,0],[1,5,0,4],[4,1,1,2],[5,4,0,1],[2,2,3,5],[],[]];
+let SO;
+function startSort(){ SO={j:SORT_START.map(a=>a.slice()),sel:-1,hist:[],moves:0,won:false}; G.elapsed=gameClock('g1-t'); renderSort(); show('g1'); }
+function renderSort(){
+  $('g1-jars').innerHTML=SO.j.map((jar,i)=>{const full=jar.length===4&&jar.every(x=>x===jar[0]);
+    return `<div class="jar${SO.sel===i?' sel':''}${full?' full':''}" data-j="${i}">${jar.map(c=>`<div class="tile" style="background:${SC[c].c}"><svg viewBox="0 0 18 18">${SC[c].s}</svg></div>`).join('')}${'<div class="slot"></div>'.repeat(4-jar.length)}</div>`;}).join('');
+  $('g1-moves').textContent=SO.moves;
+  $('g1-dots').innerHTML=SC.map(s=>`<i style="background:${s.c}"></i>`).join('');
+}
+$('g1-jars').addEventListener('click',e=>{
+  const el=e.target.closest('.jar'); if(!el||SO.won)return; const i=+el.dataset.j;
+  if(SO.sel<0){ if(SO.j[i].length) SO.sel=i; }
+  else if(SO.sel===i) SO.sel=-1;
+  else{ const a=SO.j[SO.sel],b=SO.j[i];
+    if(b.length<4&&(!b.length||b[b.length-1]===a[a.length-1])){ SO.hist.push(SO.j.map(x=>x.slice())); b.push(a.pop()); SO.moves++; SO.sel=-1; }
+    else { SO.sel=b.length?i:-1; anim(el,'shake'); } }
+  renderSort();
+  if(SO.j.every(x=>!x.length||(x.length===4&&x.every(y=>y===x[0])))){ SO.won=true; finishGame('sort','Sunrise sorted!'); }
+});
+$('g1-undo').onclick=()=>{ if(SO.won||!SO.hist.length)return; SO.j=SO.hist.pop(); SO.moves++; SO.sel=-1; renderSort(); };
+$('g1-restart').onclick=()=>{ if(SO.won)return; SO.j=SORT_START.map(a=>a.slice()); SO.hist=[]; SO.moves=0; SO.sel=-1; renderSort(); };
+DEMO_WIN.g1=()=>{ if(SO.won)return; SO.j=[[0,0,0,0],[1,1,1,1],[2,2,2,2],[3,3,3,3],[4,4,4,4],[5,5,5,5],[],[]]; SO.moves=18; SO.won=true; renderSort(); finishGame('sort','Sunrise sorted!'); };
+
+/* ---------- G2 Odd One Out ---------- */
+function face({side='R',fill='#9b7bff',dx=-6,dy=-5,dr=2.3,rot=0}={}){
+  const half=side==='R'?'M20 4a16 16 0 0 1 0 32z':'M20 4a16 16 0 0 0 0 32z';
+  return `<svg viewBox="0 0 40 40"><g transform="rotate(${rot} 20 20)"><circle cx="20" cy="20" r="16" fill="#fff" stroke="#24123a" stroke-width="2"/><path d="${half}" fill="${fill}" stroke="#24123a" stroke-width="2"/><path d="M20 4v32" stroke="#24123a" stroke-width="2"/><circle cx="${20+dx}" cy="${20+dy}" r="${dr}" fill="#24123a"/></g></svg>`;
+}
+const ODD_ROUNDS=[{n:3,odd:{side:'L',dx:6}},{n:4,odd:{fill:'#cdbdff'}},{n:4,odd:{dx:6,dy:5}},{n:5,odd:{rot:28}},{n:5,odd:{dr:1.2}}];
+let OD;
+function startOdd(){ OD={r:0,won:false}; G.elapsed=gameClock('g2-t'); renderOdd(); show('g2'); }
+function renderOdd(){
+  const R=ODD_ROUNDS[OD.r]; OD.at=Math.floor(Math.random()*R.n*R.n);
+  $('g2-r').innerHTML=`<span>Round ${OD.r+1} of 5</span>`+ODD_ROUNDS.map((_,i)=>`<i style="${i<=OD.r?'background:var(--violet)':''}"></i>`).join('');
+  $('g2-grid').style.gridTemplateColumns=`repeat(${R.n},1fr)`;
+  $('g2-grid').innerHTML=Array.from({length:R.n*R.n},(_,i)=>`<button class="otile tap" data-o="${i}" aria-label="Tile ${i+1}">${face(i===OD.at?R.odd:{})}</button>`).join('');
+}
+$('g2-grid').addEventListener('click',e=>{const t=e.target.closest('.otile'); if(!t||OD.won)return;
+  if(+t.dataset.o===OD.at){ t.classList.add('hit'); OD.r++;
+    if(OD.r>=5){ OD.won=true; finishGame('odd','Spotted them all!'); } else setTimeout(renderOdd,280); }
+  else anim(t,'shake'); });
+DEMO_WIN.g2=()=>{ if(OD.won)return; OD.won=true; OD.r=5; finishGame('odd','Spotted them all!'); };
+
+/* ---------- G3 Birdsong ---------- */
+const BIRDS=[{n:'Robin',c:'var(--sun)',f:523.25},{n:'Finch',c:'var(--pink)',f:659.25},{n:'Wren',c:'var(--mint)',f:783.99},{n:'Lark',c:'var(--violet)',f:1046.5}];
+const birdSvg='<svg viewBox="0 0 52 52" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linejoin="round"><path d="M8 30c0-11 8-19 18-19s16 7 16 15c0 10-8 17-18 17-9 0-16-5-16-13z" fill="#fff"/><path d="M42 22l7 3-7 3" fill="#fff"/><circle cx="33" cy="22" r="2" fill="#24123a" stroke="none"/><path d="M14 30c4 0 9 3 11 9"/></svg>';
+let BD;
+function tone(f,ms=380){ try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended')audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime; o.type='triangle'; o.frequency.setValueAtTime(f,t); o.frequency.linearRampToValueAtTime(f*1.06,t+ms/2000);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.2,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+ms/1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+ms/1000+.05);}catch(e){} }
+function lightBird(i,ms=420){ const el=$('g3-birds').children[i]; el.classList.add('lit'); tone(BIRDS[i].f,ms); setTimeout(()=>el.classList.remove('lit'),ms); }
+function startBird(){
+  BD={seq:[],pos:0,round:0,over:false}; for(let i=0;i<5;i++)BD.seq.push(Math.floor(Math.random()*4));
+  $('g3-birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}" style="background:${b.c}">${birdSvg}${b.n}</button>`).join('');
+  G.elapsed=gameClock('g3-t'); show('g3'); setTimeout(()=>nextBirdRound(),700);
+}
+function birdRounds(){ $('g3-r').innerHTML=`<span>Round ${Math.min(BD.round,5)}: ${BD.pos} of ${BD.round} notes</span>`+[0,1,2,3,4].map(i=>`<i style="${i<BD.round-1||(i===BD.round-1&&BD.pos===BD.round)?'background:var(--mint)':''}"></i>`).join(''); }
+function nextBirdRound(){
+  if(BD.over||current!=='g3')return; BD.round++; BD.pos=0; birdRounds();
+  $('g3-birds').classList.add('wait'); $('g3-s').textContent='Listen…';
+  BD.seq.slice(0,BD.round).forEach((b,k)=>setTimeout(()=>lightBird(b),k*620+200));
+  setTimeout(()=>{ if(BD.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.round} bird${BD.round>1?'s':''}`; },BD.round*620+200);
+}
+$('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||BD.over)return; const i=+b.dataset.b; lightBird(i,260);
+  if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.round-1; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
+    finishGame('bird','Song over!',best+(best===1?' note':' notes')); return; }
+  BD.pos++; birdRounds();
+  const left=BD.round-BD.pos; $('g3-s').textContent=left?`Your turn: tap ${left} more bird${left>1?'s':''}`:'Lovely!';
+  if(!left){ if(BD.round>=5){ BD.over=true; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!','5 notes'); }
+    else { $('g3-birds').classList.add('wait'); setTimeout(nextBirdRound,800); } }
+});
+DEMO_WIN.g3=()=>{ if(BD.over)return; BD.over=true; finishGame('bird','Perfect song!','5 notes'); };
+
+/* ---------- G4 Quick Maths ---------- */
+const MATHS={tiles:[25,9,7,2,4,1],target:211}, BONUS_MATHS={tiles:[50,7,3,6,2,1],target:352};
+const OPS={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>b&&a%b===0?a/b:null};
+let QM;
+function startMaths(p=MATHS){ QM={p,tiles:p.tiles.map(v=>({v,used:false})),steps:[],a:null,op:null,won:false}; $('g4-target').textContent=p.target; G.elapsed=gameClock('g4-t'); renderMaths(); show('g4'); }
+function renderMaths(newIdx){
+  $('g4-tiles').innerHTML=QM.tiles.map((t,i)=>`<button class="qt tap${t.used?' used':''}${QM.a===i?' sel':''}${newIdx===i?' new':''}" data-t="${i}">${t.v}</button>`).join('');
+  $('g4-ops').innerHTML=Object.keys(OPS).map(o=>`<button class="qop tap${QM.op===o?' sel':''}" data-op="${o}">${o}</button>`).join('');
+  let h=QM.steps.map(s=>`<div class="ln">${s.a} ${s.op} ${s.b} = ${s.r}</div>`).join('');
+  if(QM.a!==null) h+=`<div class="ln">${QM.tiles[QM.a].v} ${QM.op||''} <span class="pend"></span></div>`;
+  const last=QM.steps.length?QM.steps[QM.steps.length-1].r:null;
+  if(last!==null&&!QM.won) h+=`<div class="togo">${Math.abs(QM.p.target-last)} to go</div>`;
+  if(!QM.steps.length&&QM.a===null) h+='<div class="mute" style="margin-top:6px;font-size:14px">Tap a tile, a sign, then another tile.</div>';
+  $('g4-work').innerHTML=h;
+}
+$('g4-tiles').addEventListener('click',e=>{ const t=e.target.closest('.qt'); if(!t||QM.won)return; const i=+t.dataset.t;
+  if(QM.a===null||QM.op===null){ QM.a=QM.a===i?null:i; renderMaths(); return; }
+  if(i===QM.a)return;
+  const A=QM.tiles[QM.a].v,B=QM.tiles[i].v,r=OPS[QM.op](A,B);
+  if(r===null||r<0){ toast(QM.op==='÷'?'That doesn’t divide evenly':'Keep it positive'); return; }
+  QM.tiles[QM.a].used=true; QM.tiles[i].used=true; QM.tiles.push({v:r,used:false,from:[QM.a,i]});
+  QM.steps.push({a:A,op:QM.op,b:B,r}); QM.a=null; QM.op=null; renderMaths(QM.tiles.length-1);
+  if(r===QM.p.target){ QM.won=true; renderMaths(); finishGame('maths','Bang on '+QM.p.target+'!'); }
+});
+$('g4-ops').addEventListener('click',e=>{ const o=e.target.closest('.qop'); if(!o||QM.won||QM.a===null)return; QM.op=o.dataset.op; renderMaths(); });
+$('g4-undo').onclick=()=>{ if(QM.won)return; if(QM.a!==null){QM.a=null;QM.op=null;renderMaths();return;} if(!QM.steps.length)return;
+  const t=QM.tiles.pop(); t.from.forEach(i=>QM.tiles[i].used=false); QM.steps.pop(); renderMaths(); };
+$('g4-reset').onclick=()=>{ if(QM.won)return; QM.tiles=QM.p.tiles.map(v=>({v,used:false})); QM.steps=[]; QM.a=null; QM.op=null; renderMaths(); };
+$('g4-check').onclick=()=>{ if(QM.won)return; const hit=QM.tiles.find(t=>!t.used&&t.v===QM.p.target);
+  if(hit){QM.won=true;finishGame('maths','Bang on '+QM.p.target+'!');return;}
+  const last=QM.steps.length?QM.steps[QM.steps.length-1].r:null; toast(last===null?'Start with two tiles':'Not yet: '+Math.abs(QM.p.target-last)+' to go'); };
+DEMO_WIN.g4=()=>{ if(QM.won)return; QM.won=true; QM.steps=[{a:7,op:'×',b:2,r:14},{a:25,op:'×',b:9,r:225},{a:225,op:'−',b:14,r:211}]; renderMaths(); finishGame('maths','Bang on 211!'); };
+
+/* ---------- G5 All done ---------- */
+SCREEN_HOOKS.g5=()=>{
+  const total=Object.values(S.times).reduce((a,b)=>a+b,0);
+  countUp($('g5-total'),total,fmt); countUp($('g5-xw'),S.times.xw||0,fmt);
+  const b=$('g5-badge'); anim(b,'go'); if(!reduce) setTimeout(()=>confetti(b),120);
+};
+$('g5-bonus').onclick=()=>{ bonusRound=true; startMaths(BONUS_MATHS); };
 
 /* stage helper: backtick on the alarm screen rings now */
 document.addEventListener('keydown',e=>{ if(e.key==='`'&&current==='m1'&&$('m1').dataset.state==='sleep'){ $('b-sleep').click(); } });
