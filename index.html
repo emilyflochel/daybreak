@@ -186,6 +186,24 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .chip input{border:0;background:none;font:inherit;font-size:16px;width:90px;outline:none}
 
 .brand{font-family:var(--head);font-weight:800;font-size:20px;letter-spacing:-.04em;line-height:1;color:var(--orange);margin:4px 0 8px}
+/* refined leaderboard look */
+#l1 .card,#m4 .glb{border:1px solid rgba(36,18,58,.14);box-shadow:0 2px 10px rgba(36,18,58,.06);border-radius:18px}
+#l1 .bgrow .sq{border:0;border-radius:12px;color:#fff;font-size:15px;width:38px;height:38px}
+#l1 .top3 li .av,#m4 .top3 li .av{border:0;box-shadow:inset 0 0 0 1px rgba(36,18,58,.15)}
+#l1 .top3,#m4 .top3{border-top:1px solid rgba(36,18,58,.08);gap:2px}
+#l1 .top3 li,#m4 .top3 li{padding:5px 0}
+#l1 .top3 li.me,#m4 .top3 li.me{background:rgba(255,197,49,.18);border-radius:10px;margin:0 -8px;padding:5px 8px}
+#l1 .top3 li span.v,#m4 .top3 li span.v{font-family:var(--body);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+#l1 .block{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08);border-radius:14px 14px 6px 6px}
+#l1 .pod .av{border:0;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(36,18,58,.15)}
+#l1 .mood{border:1px solid rgba(36,18,58,.2);background:#fff;font-weight:600}
+#l1 .seg{border:1px solid rgba(36,18,58,.14);box-shadow:none}
+#l1 .per button{border:1px solid rgba(36,18,58,.2)}
+#l1 .tt-hd{border-bottom:1px solid rgba(36,18,58,.12)}
+#l1 .st{border:0;font-weight:700}#l1 .st-asleep{background:rgba(36,18,58,.06)}#l1 .st-done{background:rgba(59,201,160,.25);color:#14765a}#l1 .st-up{background:rgba(255,197,49,.3);color:#8a6200}
+#l1 .tt-row .av{border:0;box-shadow:inset 0 0 0 1px rgba(36,18,58,.15)}
+#l1 .nudgebtn{border:0}
+#l1 .note{background:transparent;border:0;padding:4px 2px;color:var(--mute);font-weight:500}
 /* ---------- M6 Start your day ---------- */
 #m6{text-align:center}
 #m6 h1{margin-top:30px}
@@ -341,6 +359,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
 .bgrow .t{flex:1}.bgrow .t b{display:block;font-size:17px}.bgrow .t small{font-size:13px;color:var(--mute);font-weight:600}
 .bgrow .t small.best{color:#1f9c77}
 .bgcard{padding:12px 14px}.bgcard .bgrow{padding:0}
+ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;place-items:center;border-radius:0}.top3 .md svg{width:26px;height:26px}.top3 .md.plain{font-size:12px;color:var(--mute)}
 .top3{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid rgba(36,18,58,.12);display:grid;gap:6px}
 .top3 li{display:flex;align-items:center;gap:10px;font-size:15px}
 .top3 .md{width:24px;height:24px;border-radius:12px;border:var(--bd);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
@@ -1138,10 +1157,12 @@ function todayRank(id){ // everyone's score today for one game, best first
   const mine=myVal(id);
   const all=[...MATES.filter(m=>isUp(m)&&m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
   return all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v); }
-const MEDAL=['var(--sun)','#d9d4e6','#f0a46b'];
+const MEDAL=[['#f7d774','#d9a514','Gold'],['#e9ecf1','#a9b0bb','Silver'],['#f0b98a','#b8743f','Bronze']];
+const medal=i=>{ const m=MEDAL[i]; if(!m) return `<span class="md plain">${i+1}</span>`;
+  return `<span class="md" aria-label="${m[2]}"><svg viewBox="0 0 24 24"><path d="M7 1h4l2 7H9z" fill="#6c7ae0"/><path d="M17 1h-4l-2 7h4z" fill="#ff5b1f"/><circle cx="12" cy="15" r="7.5" fill="${m[0]}" stroke="${m[1]}" stroke-width="1.6"/><circle cx="12" cy="15" r="4.6" fill="none" stroke="${m[1]}" stroke-width=".9" opacity=".7"/><text x="12" y="17.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="${m[1]}" font-family="DM Sans,sans-serif">${i+1}</text></svg></span>`; };
 function top3HTML(id,all){
   if(!all.length) return '<ul class="top3"><li class="gap">Nobody has played yet</li></ul>';
-  const row=(p,i)=>`<li class="${p.me?'me':''}"><span class="md" style="background:${MEDAL[i]||'transparent'}">${i+1}</span><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="v">${showV(id,p.v)}</span></li>`;
+  const row=(p,i)=>`<li class="${p.me?'me':''}">${medal(i)}<div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="v">${showV(id,p.v)}</span></li>`;
   const mi=all.findIndex(p=>p.me);
   return `<ul class="top3">${all.slice(0,3).map(row).join('')}${mi>2?row(all[mi],mi):''}</ul>`; }
 function renderGameLB(id){
