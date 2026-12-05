@@ -393,6 +393,19 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
 .block{width:100%;border:var(--bd);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:var(--sh)}
 .block .num{font-size:34px}.block small{font-weight:700;font-size:13px}
 .lrows{margin-top:14px;padding:4px 16px}
+.ttable{margin-top:14px;padding:12px 14px 10px}
+.tt-hd{display:flex;flex-direction:column;gap:2px;padding-bottom:8px;border-bottom:1.5px solid var(--ink)}.tt-hd b{font-size:16px}.tt-hd small{font-size:12px;color:var(--mute);font-weight:600}
+.tt-row{display:grid;grid-template-columns:30px 1fr auto 74px;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(36,18,58,.12)}
+.tt-row .av{width:30px;height:30px;border-radius:15px;font-size:12px}
+.tt-name{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.tt-name b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tt-name small{font-size:12px}
+.tt-row.merow{background:#fff3c4;margin:0 -14px;padding-left:14px;padding-right:14px}
+.tt-row.asleep .av,.tt-row.asleep .tt-name{opacity:.55}
+.st{font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;border:var(--bd);white-space:nowrap}
+.st-done{background:var(--mint)}.st-up{background:var(--sun)}.st-asleep{background:transparent;color:var(--mute);border-style:dashed}
+.tt-end{text-align:right}.tt-end .tm{font-family:var(--head);font-weight:800;font-size:16px}
+.nudgebtn{background:var(--orange);color:#fff;border:var(--bd);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px}
+.nudgebtn.sent{background:var(--mint);color:var(--ink)}
+.tt-key{font-size:11px;color:var(--mute);padding-top:8px;line-height:1.35}
 .lrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(36,18,58,.12)}
 .lrow:last-child{border:0}
 .lrow .rk{width:16px;font-weight:700;color:var(--mute)}
@@ -832,7 +845,7 @@ $('b-sleep').onclick=sleepNow;
 setInterval(()=>{ const d=new Date(); if(current==='m1'&&$('m1').dataset.state==='sleep'&&!sleepT&&d.getHours()*60+d.getMinutes()===ALARM&&d.getSeconds()<20) ring(); },10000);
 $('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; whoIsUp(); $('m1').dataset.state='up'; show('today');};
 $('b-morning').onclick=()=>show('today');
-function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();show('m1');}
+function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;NUDGED=[];$('m1').dataset.state='sleep';syncAlarm();show('m1');}
 
 /* ---------- Today (M2 / M5) ---------- */
 const ON=()=>GAMES.filter(g=>!g.off);
@@ -1253,7 +1266,7 @@ function whoIsUp(){
 }
 const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
 function standings(){
-  const me={n:NAME,c:SWATCH[myColor],m:S.feeling||'Calm',xw:S.done.xw?S.times.xw:null,me:true};
+  const me={n:NAME,c:SWATCH[myColor],m:S.feeling||null,xw:S.done.xw?S.times.xw:null,me:true};
   const mates=MATES.map(x=>isUp(x)?{...x,n:F(x.n)}:{...x,n:F(x.n),xw:null,asleep:true});
   const played=[me,...mates].filter(p=>p.xw).sort((a,b)=>a.xw-b.xw);
   const rest=[me,...mates].filter(p=>!p.xw);
@@ -1263,7 +1276,14 @@ function myRank(){ const {played}=standings(); const i=played.findIndex(p=>p.me)
   const head=ord(i+1)+' in Team Dawn today';
   const sub=i===0?(played[1]?(played[1].xw-played[0].xw)+' seconds ahead of '+played[1].n:'Fastest crossword so far'):(played[i].xw-played[i-1].xw)+' seconds behind '+played[i-1].n;
   return {head,sub}; }
-let nudged=false;
+let nudged=false, NUDGED=[];
+/* three stages: still asleep (hasn't opened Daybreak), awake (opened it), completed (all games done) */
+function teamStatus(){
+  const ids=ON().map(g=>g.id);
+  const me={n:NAME,c:SWATCH[myColor],me:true,m:S.feeling||null,xw:S.done.xw?S.times.xw:null,st:doneCount()===ids.length?'done':'up'};
+  const mates=MATES.map(m=>{ const up=isUp(m); return {n:F(m.n),c:m.c,m:up?m.m:null,xw:up?m.xw||null:null,st:!up?'asleep':ids.every(id=>m[id]!=null)?'done':'up'}; });
+  const ord_={done:0,up:1,asleep:2};
+  return [me,...mates].sort((a,b)=>ord_[a.st]-ord_[b.st]||(a.xw||1e9)-(b.xw||1e9)); }
 const GAME_NAME={xw:'Mini crossword',sort:'Sunrise Sort',odd:'Odd One Out',bird:'Birdsong',maths:'Quick Maths'};
 const showV=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):fmt(v);
 function todayRank(id){ // everyone's score today for one game, best first
@@ -1288,14 +1308,16 @@ function renderLB(){
   $('lb-h').textContent=lbSeg==='overall'?'Leaderboard':'By game';
   if(lbSeg==='overall'){
     const {played,rest}=standings();
-    const pod=(p,h,bg,rank)=>p?`<div class="pod"><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="mood">${esc(p.m)}</span>
+    const pod=(p,h,bg,rank)=>p?`<div class="pod"><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b>${p.m?`<span class="mood">${esc(p.m)}</span>`:''}
       <div class="block" style="height:${h}px;background:${bg}"><span class="num">${rank}</span><small>${fmt(p.xw)}</small></div></div>`:'<div></div>';
-    const list=[...played.slice(3).map((p,i)=>({p,rk:i+4})),...rest.map(p=>({p,rk:''}))];
-    const sleeper=rest.find(p=>p.asleep);
+    const team=teamStatus(), cnt=k=>team.filter(p=>p.st===k).length;
     $('lb-body').innerHTML=`<div class="podium">${pod(played[1],96,'var(--violet)',2)}${pod(played[0],124,'var(--sun)',1)}${pod(played[2],80,'var(--mint)',3)}</div>
-      <div class="card lrows">${list.map(({p,rk})=>`<div class="lrow"><span class="rk">${rk}</span><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="mood">${esc(p.m)}</span>
-        <span class="tm${p.xw?'':' mute'}">${p.xw?fmt(p.xw):p.asleep?'Still asleep':'Not played yet'}</span></div>`).join('')}</div>
-      ${sleeper?`<div class="nudge"><span>${sleeper.n} is still asleep. Send a nudge?</span><button class="tap${nudged?' sent':''}" id="lb-nudge">${nudged?'Sent ✓':'Nudge'}</button></div>`:''}`;
+      <div class="card ttable"><div class="tt-hd"><b>Team Dawn today</b><small>${cnt('done')} completed · ${cnt('up')} awake · ${cnt('asleep')} asleep</small></div>
+      ${team.map(p=>`<div class="tt-row ${p.st}${p.me?' merow':''}"><div class="av" style="background:${p.c}">${esc(p.n[0])}</div>
+        <div class="tt-name"><b>${esc(p.n)}${p.me?' <small class="mute">you</small>':''}</b>${p.st!=='asleep'&&p.m?`<span class="mood">${esc(p.m)}</span>`:''}</div>
+        <span class="st st-${p.st}">${{done:'Completed',up:'Awake',asleep:'Still asleep'}[p.st]}</span>
+        <div class="tt-end">${p.st==='asleep'?`<button class="nudgebtn tap${NUDGED.includes(p.n)?' sent':''}" data-nudge="${esc(p.n)}">${NUDGED.includes(p.n)?'Sent ✓':'Nudge'}</button>`:`<span class="tm">${p.xw?fmt(p.xw):'–'}</span>`}</div></div>`).join('')}
+      <div class="tt-key">Time = today’s crossword. Awake = opened Daybreak. Completed = all games done.</div></div>`;
   } else {
     const GM=[['01','Mini crossword','var(--orange)','xw'],['02','Sunrise Sort','var(--pink)','sort'],['03','Odd One Out','var(--violet)','odd'],['04','Birdsong','var(--mint)','bird'],['05','Quick Maths','var(--sun)','maths']];
     const val=id=>id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null);
@@ -1335,7 +1357,7 @@ function renderWeek(){
 SCREEN_HOOKS.l1=renderLB;
 document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{lbPer=b.dataset.per;renderLB();});
 document.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{lbSeg=b.dataset.seg;renderLB();});
-$('lb-body').addEventListener('click',e=>{ if(e.target.closest('#lb-nudge')&&!nudged){ nudged=true; renderLB(); toast('Nudge sent to Alex'); } });
+$('lb-body').addEventListener('click',e=>{ const b=e.target.closest('[data-nudge]'); if(b&&!NUDGED.includes(b.dataset.nudge)){ NUDGED.push(b.dataset.nudge); nudged=true; renderLB(); toast('Nudge sent to '+b.dataset.nudge); } });
 
 /* ---------- Settings ---------- */
 let ALARM=7*60; const DAYS=['M','T','W','T','F','S','S']; let dayOn=[1,1,1,1,1,0,0];
@@ -1456,7 +1478,7 @@ function musicFor(id){ const on=$('p-music').classList.contains('on')&&['today',
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v3', today=()=>new Date().toDateString();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify({day:today(),NAME,ALARM,dayOn,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),
-  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),hints:HINTS,bed:BED_ON,TONIGHT,PLAN,planDone,S,wAnswered,nudged})); }catch(e){} }
+  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),hints:HINTS,bed:BED_ON,TONIGHT,PLAN,planDone,S,wAnswered,nudged,NUDGED})); }catch(e){} }
 function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!d)return;
   NAME=d.NAME||NAME; ALARM=d.ALARM??ALARM; dayOn=d.dayOn||dayOn; myColor=d.myColor||0;
   GAMES.forEach(g=>g.off=(d.off||[]).includes(g.id)); HAB_ALL=d.HAB_ALL||HAB_ALL; habOn=new Set(d.habOn||habOn); appsOn=new Set(d.apps||appsOn);
@@ -1464,7 +1486,7 @@ function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }c
   BED_ON=d.bed!==false; TONIGHT=d.TONIGHT||[]; if(d.day===today()){ PLAN=d.PLAN||[]; planDone=d.planDone||[]; }
   if(d.hints===false){ HINTS=false; $('p-hints').classList.remove('on'); $('p-hints').setAttribute('aria-checked','false'); }
   if(d.music===true){ $('p-music').classList.add('on'); $('p-music').setAttribute('aria-checked','true'); }
-  if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
+  if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; NUDGED=Array.isArray(d.NUDGED)?d.NUDGED:[]; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
   syncAlarm(); }
 document.addEventListener('click',()=>setTimeout(save,0)); document.addEventListener('change',()=>setTimeout(save,0));
 function resetDemo(full){ try{ localStorage.removeItem(KEY); if(full) localStorage.removeItem('daybreak-setup'); }catch(e){} location.hash=full?'setup':''; location.reload(); }
