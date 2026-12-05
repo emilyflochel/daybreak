@@ -12,7 +12,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 ## Demo path (about 2 minutes)
 
-1. **Wake up**: tap *Go to sleep*. Three seconds later the alarm rings (sound and vibration where supported). Tap *Stop alarm*: the sun rises and you see who's already up.
+1. **Wake up**: the page opens on an iPhone-style lock screen. The alarm is set in Daybreak (setup or Settings). At bedtime a Daybreak notification says "Phone down in 30 to get 8 hours". Tap the lock-screen clock to jump to the morning: 3 seconds later the alarm rings (sound and vibration where supported) and a Daybreak notification appears. Tap the notification to turn it off; it opens the Daybreak app, the sun rises and you see who's already up.
 2. **Today's five**: word of the day, the mini crossword, and four quick games.
 3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake. One clue is about you (pink dot).
 4. **Check-in**: your time, confetti, today's weather and how you feel.
@@ -29,7 +29,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 ## Stage shortcuts
 
 - Any game, including the crossword: long-press its title, or press the backtick key, to finish it instantly.
-- Alarm screen: backtick rings the alarm.
+- Lock screen: tap the clock, or press backtick, to fast-forward to the alarm.
 - Laptop typing in the crossword: letters, Backspace, Tab or Enter for the next clue, Space to switch direction, arrow keys.
 
 All names, times and team data are made up for the demo.
@@ -54,7 +54,7 @@ Settings has a *Crossword hints* switch. On, letters turn mint or shake as you t
 ## What's real and what's simulated
 
 - **Real**: every game's rules and win check, your times, your rank against the teammates, settings, and saving in this browser (today's progress resets at midnight).
-- **Alarm**: *Go to sleep* rings 3 seconds later for the stage. *Ring at 7:00 for real* rings at the set time, but only while the page stays open; it keeps the screen awake where the browser allows. A web page can't wake a locked phone, iPhones don't vibrate for web pages, and silent mode may mute it. If sound is blocked, a button asks you to tap to turn it on.
+- **Alarm**: tapping the lock-screen clock rings it 3 seconds later for the stage. Left open on the lock screen, the page also rings at the real alarm time and keeps the screen awake where the browser allows. A web page can't wake a locked phone, iPhones don't vibrate for web pages, and silent mode may mute it. If sound is blocked, a button asks you to tap to turn it on.
 - **Made up**: the teammates and their scores, weather, word of the day and streak.
 - **Morning music**: a soft pad generated in the browser while you play (not during Birdsong).
 
