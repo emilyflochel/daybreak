@@ -376,9 +376,10 @@ function chime(){
 function ring(){
   $('m1').dataset.state='ring'; $('m1clock').textContent='7:00';
   chime(); ringLoop=setInterval(chime,1500);
-  if(navigator.vibrate){navigator.vibrate([400,200,400]);vibLoop=setInterval(()=>navigator.vibrate([400,200,400]),1500);}
+  vib([400,200,400]); vibLoop=setInterval(()=>vib([400,200,400]),1500);
 }
-function stopRing(){clearInterval(ringLoop);clearInterval(vibLoop);if(navigator.vibrate)navigator.vibrate(0);}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+function stopRing(){clearInterval(ringLoop);clearInterval(vibLoop);vib(0);}
 $('b-sleep').onclick=()=>{
   try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}
   $('b-sleep').disabled=true; $('b-sleep').textContent='Sleeping…';
