@@ -18,7 +18,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('today');
   });
   await step('opens straight into the app with who is up', async () => {
-    if(!(await page.textContent('#up-count')).includes('in Team Dawn')) throw new Error('who is up missing');
+    if(!(await page.textContent('#up-count')).includes('in Team Hackathon')) throw new Error('who is up missing');
   });
   await step('crossword keeps your letters if you step out', async () => {
     await page.click('[data-play=xw]'); await page.click('.key[data-k=Q]');

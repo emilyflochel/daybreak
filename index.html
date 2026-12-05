@@ -204,6 +204,10 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 #l1 .tt-row .av{border:0;box-shadow:inset 0 0 0 1px rgba(36,18,58,.15)}
 #l1 .nudgebtn{border:0}
 #l1 .note{background:transparent;border:0;padding:4px 2px;color:var(--mute);font-weight:500}
+details.bgcard summary{list-style:none;cursor:pointer}details.bgcard summary::-webkit-details-marker{display:none}
+details.bgcard .chev{margin-left:auto;font-size:24px;color:var(--mute);transition:transform .2s}details.bgcard[open] .chev{transform:rotate(90deg)}
+.playic{width:20px;height:20px;border-radius:10px;background:var(--orange);color:#fff;display:grid;place-items:center;flex:none}.playic svg{width:10px;height:10px}
+.musicbtn .pa{display:none}.musicbtn.on .pa{display:inline}.musicbtn.on .pl{display:none}.musicbtn.on .playic{background:var(--sun);color:var(--ink)}
 /* classic leaderboard table */
 .lbcard{padding:6px 14px 10px}
 .lbt-title{display:flex;flex-direction:column;gap:2px;padding:10px 0 8px}.lbt-title b{font-size:16px}.lbt-title small{font-size:12px;color:var(--mute);font-weight:600}
@@ -464,8 +468,8 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
   <section class="screen" id="today" aria-label="Today">
     <div class="brand">daybreak</div>
     <div class="t-top"><p class="greet" id="t-greet">Good morning, Celina</p>
-      <button class="musicbtn tap" id="t-music" aria-pressed="false" aria-label="Play morning ambient music"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span id="t-music-l">Morning ambient</span><span class="bars" id="t-bars"><i></i><i></i><i></i><i></i></span></button></div>
-    <div class="card tup" id="t-up"><div class="wu-hd"><b id="up-h">Who’s up</b><small id="up-count">Team Dawn</small></div>
+      <button class="musicbtn tap" id="t-music" aria-pressed="false" aria-label="Play morning ambient music"><span class="playic" aria-hidden="true"><svg viewBox="0 0 12 12"><path class="pl" d="M3 1.8v8.4L10 6z" fill="currentColor"/><path class="pa" d="M2.5 2h2.6v8H2.5zM6.9 2h2.6v8H6.9z" fill="currentColor"/></svg></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span id="t-music-l">Morning ambient</span><span class="bars" id="t-bars"><i></i><i></i><i></i><i></i></span></button></div>
+    <div class="card tup" id="t-up"><div class="wu-hd"><b id="up-h">Who’s up</b><small id="up-count">Team Hackathon</small></div>
       <div class="tup-row" id="wu-list"></div><p class="tup-note" id="tup-note"></p></div>
     <h1>Today's five</h1>
     <div class="prog"><div class="dots" id="t-dots"></div><b id="t-count">0 of 5</b><span class="streak">6 day streak</span></div>
@@ -565,7 +569,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
       <div style="background:var(--violet)"><span class="num" id="g5-xw">1:24</span><small>Crossword</small></div>
       <div style="background:var(--mint)"><span class="num">6</span><small>Day streak</small></div></div>
     <div class="card rankcard"><div class="av" style="background:var(--orange);width:34px;height:34px;border-radius:17px;font-size:14px">C</div>
-      <div><b id="g5-rank">2nd in Team Dawn today</b><small id="g5-rank2">17 seconds behind Emily</small></div></div>
+      <div><b id="g5-rank">2nd in Team Hackathon today</b><small id="g5-rank2"></small></div></div>
     <button class="bonus tap" id="g5-bonus"><div class="ic">+</div><div><b>Bonus round: new puzzle</b><small>Just for fun. Doesn't count toward the leaderboard.</small></div></button>
     <div class="spacer"></div>
     <div style="display:grid;gap:12px"><button class="btn tap" data-goto="m6">OK, I'm up</button><button class="btn ghost tap" data-goto="l1">See the leaderboard</button></div>
@@ -595,7 +599,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
   <!-- L1 Leaderboard / L2 By game -->
   <section class="screen" id="l1" aria-label="Leaderboard">
     <div class="brand">daybreak</div>
-    <p class="greet" id="lb-sub">Team Dawn, 6 members</p>
+    <p class="greet" id="lb-sub">Team Hackathon, 3 members</p>
     <h1 id="lb-h">Leaderboard</h1>
     <div class="per" role="tablist"><button class="on" data-per="today">Today</button><button data-per="week">This week</button></div>
     <div class="seg"><button class="on" data-seg="overall">Overall</button><button data-seg="bygame">By game</button></div>
@@ -618,7 +622,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
       <div class="srow"><div class="t"><b>Crossword hints</b><small>Show right and wrong letters as you type</small></div><button class="toggle on" id="p-hints" role="switch" aria-checked="true" aria-label="Crossword hints"></button></div>
       <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small id="p-habits">Water, curtains, stretch</small></div><span class="chev">›</span></button>
-      <button class="srow" data-goto="s3"><div class="t"><b>Team</b><small>Team Dawn, 6 members</small></div><span class="chev">›</span></button>
+      <button class="srow" data-goto="s3"><div class="t"><b>Team</b><small>Team Hackathon, 3 members</small></div><span class="chev">›</span></button>
     </div>
     <p class="caps mute" style="margin-top:18px;font-size:12px">Demo</p>
     <div class="card srows">
@@ -634,7 +638,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
     <h1>Welcome to<br>Daybreak</h1>
     <p class="mute" style="margin-top:8px">A better first ten minutes. Set up in 30 seconds.</p>
     <div class="card" style="margin-top:16px">
-      <label class="field"><b>Your name</b><input id="s1-name" value="Celina" maxlength="16" autocomplete="given-name"></label>
+      <label class="field"><b>Your name</b><input id="s1-name" value="" placeholder="Type your name" maxlength="16" autocomplete="given-name"></label>
       <div class="field"><b>Wake-up time</b><span class="tbadge"><button id="s1-m" aria-label="Earlier">−</button><span id="s1-time">7:00</span><button id="s1-p" aria-label="Later">+</button></span></div>
     </div>
     <p class="caps mute" style="margin-top:18px;font-size:12px">What do you usually scroll first?</p>
@@ -660,7 +664,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
   <!-- S3 Your team -->
   <section class="screen" id="s3" aria-label="Your team">
     <div class="steps" id="s3-steps"><i class="done"></i><i class="done"></i><i class="on"></i></div>
-    <h1>Team Dawn</h1>
+    <h1>Team Hackathon</h1>
     <p class="mute" style="margin-top:6px">Mornings are better together. Your 5 base games count here.</p>
     <div class="invite"><div><small>INVITE CODE</small><span class="num">DAWN-42</span></div><button class="tap" id="s3-share">Share</button></div>
     <p class="caps mute" style="margin-top:16px;font-size:12px">Add by name</p>
@@ -680,7 +684,7 @@ ul.top3 li .md{width:26px;height:26px;border:0;background:none;display:grid;plac
 const $=id=>document.getElementById(id);
 let NAME='Celina';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const F=n=>(!LIVE_ON&&n==='Emily'&&NAME.toLowerCase()==='emily')?'Celina':n; // keep the friend list distinct from the player
+const F=n=>n; // keep the friend list distinct from the player
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200);}
@@ -1135,11 +1139,8 @@ function weekBoard(){
 }
 /* Made-up teammates for the demo. Times in seconds; bird is notes. You are ranked against them for real. */
 let MATES=[
-  {n:'Emily',wake:6*60+52,c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125},
-  {n:'Sam',wake:7*60+4,c:'var(--mint)',m:'Tired',xw:95,sort:70,odd:95,bird:5,maths:3*10000+160},
-  {n:'Priya',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:7,maths:190},
-  {n:'Jordan',wake:7*60+25,c:'var(--pink)',m:'Excited',xw:172,sort:130,odd:140,bird:4,maths:null},
-  {n:'Alex',wake:null,c:'#cfc6e6',m:'Sleepy'}];
+  {n:'Celina',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:7,maths:190},
+  {n:'Emily',wake:6*60+52,c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125}];
 /* 'Up' means they've opened Daybreak to turn their alarm off, before your current time */
 const nowMin=()=>ALARM+(S.alarmAt?Math.floor((Date.now()-S.alarmAt)/60000):0);
 const isUp=m=>m.wake!=null&&m.wake<=nowMin();
@@ -1148,7 +1149,7 @@ function whoIsUp(){
   const up=upMates().sort((a,b)=>a.wake-b.wake), asleep=MATES.filter(m=>!isUp(m)).map(m=>({...m,n:F(m.n)}));
   const chip=(m,cls,sub)=>`<div class="mate ${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0])}<i></i></div><b>${esc(m.n)}</b><small>${sub}</small></div>`;
   const me=chip({n:NAME,c:SWATCH[myColor]},'me',S.alarmAt?hm(nowMin()):'now');
-    $('up-count').textContent=(up.length+1)+' of '+(MATES.length+1)+' in Team Dawn';
+    $('up-count').textContent=(up.length+1)+' of '+(MATES.length+1)+' in Team Hackathon';
   $('wu-list').innerHTML=up.map(m=>chip(m,'',hm(m.wake))).join('')+me+asleep.map(m=>chip(m,'asleep','zzz')).join('');
   const xw=up.filter(m=>m.xw).length;
   $('tup-note').innerHTML=up.length?`<b>${esc(up[0].n)}</b> was first up at ${hm(up[0].wake)}. ${xw?xw+(xw===1?' has':' have')+' done the crossword.':'No crosswords yet.'}`
@@ -1163,7 +1164,7 @@ function standings(){
   return {played,rest,me};
 }
 function myRank(){ const {played}=standings(); const i=played.findIndex(p=>p.me); if(i<0)return null;
-  const head=ord(i+1)+' in Team Dawn today';
+  const head=ord(i+1)+' in Team Hackathon today';
   const sub=i===0?(played[1]?(played[1].xw-played[0].xw)+' seconds ahead of '+played[1].n:'Fastest crossword so far'):(played[i].xw-played[i-1].xw)+' seconds behind '+played[i-1].n;
   return {head,sub}; }
 let nudged=false, NUDGED=[];
@@ -1206,7 +1207,7 @@ function renderLB(){
   document.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===lbSeg));
   document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',b.dataset.per===lbPer));
   if(lbPer==='week') return renderWeek();
-  $('lb-sub').textContent=lbSeg==='overall'?'Team Dawn, today':'Best scores today';
+  $('lb-sub').textContent=lbSeg==='overall'?'Team Hackathon, today':'Best scores today';
   $('lb-h').textContent=lbSeg==='overall'?'Leaderboard':'By game';
   if(lbSeg==='overall'){
     const {played,rest}=standings();
@@ -1227,7 +1228,7 @@ function renderLB(){
     $('lb-body').innerHTML=`<div class="bg">${GM.map(([n,name,col,id])=>{
       const mine=val(id), all=todayRank(id), best=all[0];
       const you=mine==null?'not played yet':show_(id,mine)+(best&&best.me?(id==='bird'?', longest!':id==='maths'?', closest!':', fastest!'):'');
-      return `<div class="card bgcard"><div class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${you}</small></div></div>${top3HTML(id,all)}</div>`;}).join('')}</div>
+      return `<details class="card bgcard"><summary class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${you}</small></div><span class="chev">›</span></summary>${top3HTML(id,all)}</details>`;}).join('')}</div>
       <div class="note">Best score = fastest time. Birdsong: longest song. Quick Maths: closest to the target, then fastest. Only the 5 base games count; bonus puzzles are just for fun.</div>`;
   }
 }
@@ -1235,7 +1236,7 @@ function renderWeek(){
   const t=wkIdx();
   $('lb-h').textContent=lbSeg==='overall'?'This week':'Week’s bests';
   if(lbSeg==='overall'){
-    $('lb-sub').textContent='Team Dawn, crossword points Monday to Sunday';
+    $('lb-sub').textContent='Team Hackathon, crossword points Monday to Sunday';
     const b=weekBoard(), me=b.findIndex(p=>p.me);
     $('lb-body').innerHTML=`<div class="card win slim" style="text-align:left;margin:0 0 12px"><b style="position:relative">You’re ${ord(me+1)} this week with ${b[me].pts} points</b></div>
       <div class="card lbcard"><div class="lbt wk">${lbHead('Pts','<span class="wdays">'+'MTWTFSS'.split('').map(c=>`<i class="k">${c}</i>`).join('')+'</span>')}${b.map((p,i)=>`<div class="lbt-r${p.me?' me':''}">${lbRank(i)}${lbPlayer(p)}<span class="wdays">${p.days.map((v,d)=>`<i class="${v?'p':''}${d===t?' t':''}${d>t?' f':''}" title="${v?fmt(v):''}"></i>`).join('')}</span><span class="lbt-sc">${p.pts}</span></div>`).join('')}</div></div>
@@ -1251,7 +1252,7 @@ function renderWeek(){
         const todayV=p.me?(myVal(id)):(isUp(MATES.find(m=>F(m.n)===p.n))?p[id]:null);
         return {...p,v:better(id,v,todayV??null)}; }).filter(p=>p.v!=null).sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v);
       const best=all[0], mine=all.find(p=>p.me);
-      return `<div class="card bgcard"><div class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${mine?show_(id,mine.v)+(best.me?(id==='bird'?', longest!':id==='maths'?', closest!':', fastest!'):''):'not played this week'}</small></div></div>${top3HTML(id,all)}</div>`;}).join('')}</div>
+      return `<details class="card bgcard"><summary class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${mine?show_(id,mine.v)+(best.me?(id==='bird'?', longest!':id==='maths'?', closest!':', fastest!'):''):'not played this week'}</small></div><span class="chev">›</span></summary>${top3HTML(id,all)}</details>`;}).join('')}</div>
       <div class="note">Best this week = fastest time. Birdsong: longest song. Quick Maths: closest to the target, then fastest.</div>`;
   }
 }
@@ -1291,7 +1292,7 @@ function renderS1(){ $('s1-time').textContent=hm(ALARM); $('s1-apps').innerHTML=
 SCREEN_HOOKS.s1=renderS1;
 $('s1-apps').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;appsOn.has(b.dataset.a)?appsOn.delete(b.dataset.a):appsOn.add(b.dataset.a);renderS1();});
 $('s1-m').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderS1();syncAlarm();}; $('s1-p').onclick=()=>{ALARM=(ALARM+5)%1440;renderS1();syncAlarm();};
-$('s1-go').onclick=()=>{ const v=$('s1-name').value.replace(/[<>&"']/g,'').trim(); NAME=v?v.charAt(0).toUpperCase()+v.slice(1):'Celina'; fromSettings=false; show('s2'); };
+$('s1-go').onclick=()=>{ const v=$('s1-name').value.replace(/[<>&"']/g,'').trim(); NAME=v?v.charAt(0).toUpperCase()+v.slice(1):'Player'; fromSettings=false; show('s2'); };
 const SWATCH=['var(--orange)','var(--violet)','var(--mint)','var(--pink)','var(--sun)']; let myColor=0;
 let HAB_ALL=['Drink water','Open curtains','Stretch','Make the bed']; let habOn=new Set(['Drink water','Open curtains','Stretch']);
 const HAB_LONG={'Drink water':'Drink a glass of water','Open curtains':'Open the curtains','Stretch':'Stretch for one minute'};
@@ -1314,7 +1315,7 @@ $('s2-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]')
     i.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); i.addEventListener('blur',done);} });
 $('s2-go').onclick=()=>{ applyHabits(); if(fromSettings){fromSettings=false;show('p1');} else show('s3'); };
 function applyHabits(){ HABITS.length=0; HAB_ALL.filter(h=>habOn.has(h)).forEach(h=>HABITS.push(HAB_LONG[h]||h)); S.habits=HABITS.map(()=>false); }
-let MEMBERS=[{n:'Celina',c:'var(--orange)',st:'You'},{n:'Emily',c:'var(--violet)',st:'Joined'},{n:'Sam',c:'var(--mint)',st:'Joined'},{n:'Priya',c:'var(--mint)',st:'Joined'},{n:'Jordan',c:'var(--pink)',st:'Joined'},{n:'Alex',c:'#cfc6e6',st:'Invite sent'}];
+let MEMBERS=[{n:'Celina',c:'var(--orange)',st:'You'},{n:'Celina',c:'var(--mint)',st:'Joined'},{n:'Emily',c:'var(--violet)',st:'Joined'}];
 function renderS3(newOne){
   $('s3-steps').style.visibility=fromSettings?'hidden':''; MEMBERS[0].n=NAME; MEMBERS[0].c=SWATCH[myColor];
   $('s3-go').textContent=fromSettings?'Done':'Done, wake me at '+hm(ALARM);
