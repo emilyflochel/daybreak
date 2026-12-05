@@ -1,0 +1,65 @@
+// Smoke test: clicks through the whole demo in a headless phone-sized browser and fails on any page error.
+// Run: npm i -D playwright && npx playwright install chromium && node tests/smoke.js
+const path = require('path');
+const { chromium } = require('playwright');
+const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const step = async (name, fn) => { await fn(); await page.waitForTimeout(250); console.log('ok  ', name); };
+  const on = async id => { const c = await page.evaluate(() => current); if (c !== id) throw new Error(`expected screen ${id}, got ${c}`); };
+
+  await page.goto(url);
+  await step('setup', async () => {
+    await on('s1'); await page.fill('#s1-name', 'Test'); await page.click('#s1-go');
+    await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('m1');
+  });
+  await step('alarm rings and stops', async () => {
+    await page.click('#b-sleep'); await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 });
+    await page.click('#b-stop'); await page.click('#b-morning'); await on('today');
+  });
+  for (const k of [0, 1, 2]) await step('crossword ' + (k + 1) + ' typed in full', async () => {
+    await page.evaluate(k => { dayNum = () => k; S.done.xw = false; show('today'); }, k);
+    await page.click('[data-play=xw]');
+    const g = await page.evaluate(() => PUZ.grid.join(''));
+    for (let i = 0; i < 25; i++) { if (g[i] === '#') continue; await page.evaluate(i => { X.cur = i; }, i); await page.click(`.key[data-k=${g[i]}]`); }
+    await page.waitForTimeout(1300); await on('m4');
+  });
+  await step('check-in', async () => { await page.click('[data-f=Calm]'); await page.click('#b-backgames'); await on('today'); });
+  await step('Sunrise Sort (shortcut)', async () => { await page.click('[data-play=sort]'); await page.keyboard.press('Backquote'); await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); });
+  await step('Odd One Out played', async () => {
+    await page.click('[data-play=odd]');
+    for (let r = 0; r < 5; r++) { const at = await page.evaluate(() => OD.at); await page.click(`[data-o="${at}"]`); await page.waitForTimeout(350); }
+    await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames');
+  });
+  await step('Birdsong played', async () => {
+    await page.click("[data-play=bird]");
+    for (let r = 1; r <= 5; r++) {
+      await page.waitForFunction(r => BD.round === r && !document.getElementById('g3-birds').classList.contains('wait'), r, { timeout: 8000 });
+      for (const b of await page.evaluate(r => BD.seq.slice(0, r), r)) { await page.click(`[data-b="${b}"]`); await page.waitForTimeout(120); }
+      await page.waitForTimeout(900);
+    }
+    await on('m4'); await page.click('#b-backgames');
+  });
+  await step('Quick Maths played', async () => {
+    await page.click('[data-play=maths]');
+    const t = async v => { const i = await page.evaluate(v => QM.tiles.findIndex(t => !t.used && t.v === v), v); await page.click(`[data-t="${i}"]`); };
+    await t(7); await page.click('[data-op="×"]'); await t(2); await t(25); await page.click('[data-op="×"]'); await t(9); await t(225); await page.click('[data-op="−"]'); await t(14);
+    await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); await on('g5');
+  });
+  await step('leaderboard and settings', async () => {
+    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-seg=bygame]');
+    await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
+  });
+  await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
+  await step('start your day loops to the alarm', async () => {
+    await page.click('[data-goto=m6], [data-go=m6]').catch(async () => { await page.evaluate(() => show('m6')); });
+    await page.evaluate(() => show('m6')); await page.click('#b-startday'); await page.waitForTimeout(1200); await on('m1');
+  });
+  await browser.close();
+  if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1); }
+  console.log('All good');
+})().catch(e => { console.error(e); process.exit(1); });

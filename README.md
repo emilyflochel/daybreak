@@ -34,10 +34,25 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 All names, times and team data are made up for the demo.
 
-## The puzzle
+## The puzzles
 
-| Across | Down |
-|---|---|
-| 1 CAB, 4 SALAD, 6 ARISE, 7 TOKEN, 8 LED | 1 CAROL (personal clue), 2 ALIKE, 3 BASED, 4 SAT, 5 DEN |
+Three hand-made 5x5 puzzles rotate by day. Each has one personal clue (pink dot). Edit `PUZZLES` in the script to change them; `#` is a black square.
 
-Edit `PUZ` in the script to change it. `#` is a black square.
+| # | Across | Down | Personal clue |
+|---|---|---|---|
+| 1 | CAB, SALAD, ARISE, TOKEN, LED | CAROL, ALIKE, BASED, SAT, DEN | 1 Down, CAROL |
+| 2 | GET, HEART, ANGER, DELAY, SET | GENES, EAGLE, TREAT, HAD, TRY | 3 Down, TREAT |
+| 3 | MAN, CORAL, ANIME, RESET, YES | MONEY, ARISE, NAMES, CAR, LET | 6 Across, ANIME |
+
+Settings has a *Crossword hints* switch. On, letters turn mint or shake as you type. Off, the grid is only checked once it's full.
+
+## What's real and what's simulated
+
+- **Real**: every game's rules and win check, your times, your rank against the teammates, settings, and saving in this browser (today's progress resets at midnight).
+- **Alarm**: *Go to sleep* rings 3 seconds later for the stage. *Ring at 7:00 for real* rings at the set time, but only while the page stays open; it keeps the screen awake where the browser allows. A web page can't wake a locked phone, iPhones don't vibrate for web pages, and silent mode may mute it. If sound is blocked, a button asks you to tap to turn it on.
+- **Made up**: the teammates and their scores, weather, word of the day and streak.
+- **Morning music**: a soft pad generated in the browser while you play (not during Birdsong).
+
+## Testing
+
+`node tests/smoke.js` clicks through setup, the alarm, all three crosswords, every game, the leaderboard, settings and a refresh in a headless browser. It needs Playwright (`npm i -D playwright && npx playwright install chromium`).

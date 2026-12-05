@@ -584,6 +584,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <p class="caps mute" style="margin-top:18px;font-size:12px">Your morning</p>
     <div class="card srows">
       <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>Soft ambient sounds</small></div><button class="toggle on" id="p-music" role="switch" aria-checked="true" aria-label="Morning music"></button></div>
+      <div class="srow"><div class="t"><b>Crossword hints</b><small>Show right and wrong letters as you type</small></div><button class="toggle on" id="p-hints" role="switch" aria-checked="true" aria-label="Crossword hints"></button></div>
       <button class="srow" data-goto="s2"><div class="t"><b>Games</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small id="p-habits">Water, curtains, stretch</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s3"><div class="t"><b>Team</b><small>Team Dawn, 6 members</small></div><span class="chev">›</span></button>
@@ -676,6 +677,7 @@ let show=function(id){
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',
     (b.dataset.tab==='today'&&id==='today')||(b.dataset.tab==='friends'&&id==='l1')||(b.dataset.tab==='me'&&id==='p1')));
   const h=SCREEN_HOOKS[id]; if(h) h();
+  if(typeof musicFor==='function') musicFor(id);
 }
 const SCREEN_HOOKS={};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); show(b.dataset.back||'today');}});
@@ -772,14 +774,24 @@ $('t-list').addEventListener('click',e=>{
 function startGame(id){ const fn=window['start_'+id]; if(fn) fn(); else toast('This game is coming next'); }
 
 /* ---------- M3 Mini crossword ---------- */
-const PUZ={
-  grid:['#CAB#','SALAD','ARISE','TOKEN','#LED#'],
-  personal:'D1',
+/* Three hand-made puzzles, one per day. # is a black square. Each has one personal clue. */
+const PUZZLES=[
+ {grid:['#CAB#','SALAD','ARISE','TOKEN','#LED#'],personal:'D1',
   clues:{A1:'Taxi you won’t need if you’re up on time',A4:'Green lunch in a bowl',A6:'Get up, like the sun',A7:'Small gesture, or an arcade coin',A8:'Showed the way, or a tiny bulb',
-         D1:'From your calendar: ___ singing with the team, 7pm',D2:'Like two peas in a pod',D3:'Located, as in London-___',D4:'Took a seat',D5:'Cosy room, or a fox’s home'}
-};
+         D1:'From your calendar: ___ singing with the team, 7pm',D2:'Like two peas in a pod',D3:'Located, as in London-___',D4:'Took a seat',D5:'Cosy room, or a fox’s home'}},
+ {grid:['#GET#','HEART','ANGER','DELAY','#SET#'],personal:'D3',
+  clues:{A1:'“Time to ___ up!”',A4:'It beats all day without a break',A6:'Feeling a comment section can stir up',A7:'The snooze button’s only job',A8:'Alarm ___ for 7:00',
+         D1:'What you inherit from your parents',D2:'Bird with famously sharp eyes',D3:'From your calendar: Saturday brunch at 11, your weekly ___',D4:'Ate, as in “___ breakfast”',D5:'Give it a go'}},
+ {grid:['#MAN#','CORAL','ANIME','RESET','#YES#'],personal:'A6',
+  clues:{A1:'Snow___, built after a big fall',A4:'Colourful reef builder',A6:'From your calendar: ___ night with Jordan, 8pm',A7:'Fresh start for a morning, or a router',A8:'Opposite of no',
+         D1:'What a coffee a day quietly costs',D2:'Get up, like the sun',D3:'What you call people',D4:'It needs a parking space',D5:'Allow'}},
+];
+let dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5);};
+let PUZ=PUZZLES[dayNum()%PUZZLES.length];
+let HINTS=true; // show right and wrong letters as you type
 let X;
 function startXW(){
+  PUZ=PUZZLES[dayNum()%PUZZLES.length];
   const g=PUZ.grid, open=(r,c)=>r>=0&&r<5&&c>=0&&c<5&&g[r][c]!=='#';
   X={letters:Array(25).fill(''),entries:{},cur:0,dir:'A',t0:Date.now(),solved:false};
   let n=0;const nums={};
@@ -807,7 +819,7 @@ function renderXW(){
   X.cells.forEach((el,i)=>{ if(el.classList.contains('k'))return;
     el.querySelector('.l').textContent=X.letters[i];
     el.classList.toggle('word',e.idx.includes(i)); el.classList.toggle('cur',i===X.cur);
-    el.classList.toggle('ok',!!X.letters[i]&&X.letters[i]===sol(i)); el.classList.toggle('bad',!!X.letters[i]&&X.letters[i]!==sol(i)); });
+    const show=HINTS||X.checked; el.classList.toggle('ok',HINTS&&!!X.letters[i]&&X.letters[i]===sol(i)); el.classList.toggle('bad',show&&!!X.letters[i]&&X.letters[i]!==sol(i)); });
   const pers=e.k===PUZ.personal;
   $('x-clue').classList.toggle('pers',pers);
   $('x-cl').textContent=e.k.slice(1)+' '+(e.k[0]==='A'?'Across':'Down')+(pers?' · about you':'');
@@ -818,9 +830,10 @@ function typeLetter(L){
   if(X.solved)return;
   const i=X.cur,e=curEntry(); X.letters[i]=L;
   const el=X.cells[i];
-  if(L===sol(i)) anim(el,'pop'); else anim(el,'shake');
+  X.checked=false; $('x-msg').textContent='';
+  if(HINTS){ if(L===sol(i)) anim(el,'pop'); else anim(el,'shake'); }
   // word complete pop
-  if(L===sol(i)){ for(const w of Object.values(X.entries)){ if(w.idx.includes(i)&&w.idx.every(j=>X.letters[j]===sol(j))) w.idx.forEach((j,k)=>setTimeout(()=>anim(X.cells[j],'pop'),k*40)); } }
+  if(HINTS&&L===sol(i)){ for(const w of Object.values(X.entries)){ if(w.idx.includes(i)&&w.idx.every(j=>X.letters[j]===sol(j))) w.idx.forEach((j,k)=>setTimeout(()=>anim(X.cells[j],'pop'),k*40)); } }
   const p=e.idx.indexOf(i);
   // move to next empty in word, else next word
   let nxt=e.idx.slice(p+1).find(j=>!X.letters[j]);
@@ -846,6 +859,10 @@ function checkSolved(){
     S.done.xw=true; S.times.xw=secs; $('x-msg').textContent='Solved!';
     X.cells.forEach((c,k)=>setTimeout(()=>anim(c,'pop'),k*25));
     setTimeout(()=>showSolved('Crossword solved!',secs),900);
+  } else if(X.letters.every((l,i)=>sol(i)==='#'||l)){
+    const n=X.letters.filter((l,i)=>sol(i)!=='#'&&l!==sol(i)).length; X.checked=true; renderXW();
+    $('x-msg').textContent='Not quite: '+n+(n===1?' letter is':' letters are')+' wrong';
+    X.cells.forEach((c,i)=>{ if(sol(i)!=='#'&&X.letters[i]!==sol(i)) anim(c,'shake'); });
   }
 }
 $('x-grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c||c.classList.contains('k'))return;const i=+c.dataset.i;
@@ -1017,7 +1034,7 @@ function nextBirdRound(){
   BD.seq.slice(0,BD.round).forEach((b,k)=>setTimeout(()=>lightBird(b),k*620+200));
   setTimeout(()=>{ if(BD.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.round} bird${BD.round>1?'s':''}`; },BD.round*620+200);
 }
-$('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||BD.over)return; const i=+b.dataset.b; lightBird(i,260);
+$('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||BD.over||!BD.round||$('g3-birds').classList.contains('wait'))return; const i=+b.dataset.b; lightBird(i,260);
   if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.round-1; S.notes=best; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
     finishGame('bird','Song over!',best+(best===1?' note':' notes')); return; }
   BD.pos++; birdRounds();
@@ -1156,8 +1173,9 @@ SCREEN_HOOKS.p1=()=>{renderP1(); $('p-games').textContent=ON().length+' of 5 on'
 $('p-minus').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderP1();syncAlarm();};
 $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();syncAlarm();};
 $('p-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayOn[+b.dataset.d]^=1;renderP1();});
-$('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);$('p-bars').classList.toggle('on',on);};
+$('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);$('p-bars').classList.toggle('on',on);musicFor(current);};
 $('p-bars').classList.add('on');
+$('p-hints').onclick=()=>{ HINTS=!HINTS; $('p-hints').classList.toggle('on',HINTS); $('p-hints').setAttribute('aria-checked',HINTS); };
 $('p-reset').onclick=()=>{ toSleep(); save(); toast('Fresh morning'); };
 $('p-full').onclick=()=>resetDemo(true);
 function syncAlarm(){ if(!armTimer) $('b-real').textContent='Ring at '+hm(ALARM)+' for real'; if($('m1').dataset.state==='sleep'&&!armTimer){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
@@ -1205,14 +1223,30 @@ $('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;}
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
 
+/* ---------- Morning music: a soft generated pad while you play ---------- */
+let pad=null;
+const CHORDS=[[261.63,329.63,392.0],[220.0,261.63,329.63],[174.61,220.0,261.63],[196.0,246.94,293.66]];
+function padStart(){
+  if(pad) return; try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume();
+    const out=audio.createGain(); out.gain.value=0; out.connect(audio.destination);
+    const lp=audio.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; lp.connect(out);
+    const oscs=[0,1,2].map(()=>{ const o=audio.createOscillator(); o.type='triangle'; const g=audio.createGain(); g.gain.value=.33; o.connect(g).connect(lp); o.start(); return o; });
+    let k=0; const step=()=>{ const t=audio.currentTime; CHORDS[k%4].forEach((f,i)=>oscs[i].frequency.setTargetAtTime(f*(i===1?1.003:1),t,1.2)); k++; };
+    step(); out.gain.setTargetAtTime(.045,audio.currentTime,1.5);
+    pad={out,oscs,timer:setInterval(step,6000)};
+  }catch(e){} }
+function padStop(){ if(!pad)return; const p=pad; pad=null; clearInterval(p.timer); try{ p.out.gain.setTargetAtTime(0,audio.currentTime,.4); setTimeout(()=>p.oscs.forEach(o=>o.stop()),1500);}catch(e){} }
+function musicFor(id){ const on=$('p-music').classList.contains('on')&&['today','m3','m4','g1','g2','g4','m2a','l1','p1'].includes(id)&&S.alarmAt; on?padStart():padStop(); }
+
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v3', today=()=>new Date().toDateString();
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify({day:today(),NAME,ALARM,dayOn,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),
-  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),S,wAnswered,nudged})); }catch(e){} }
+  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),hints:HINTS,S,wAnswered,nudged})); }catch(e){} }
 function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!d)return;
   NAME=d.NAME||NAME; ALARM=d.ALARM??ALARM; dayOn=d.dayOn||dayOn; myColor=d.myColor||0;
   GAMES.forEach(g=>g.off=(d.off||[]).includes(g.id)); HAB_ALL=d.HAB_ALL||HAB_ALL; habOn=new Set(d.habOn||habOn); appsOn=new Set(d.apps||appsOn);
   applyHabits(); $('s1-name').value=NAME;
+  if(d.hints===false){ HINTS=false; $('p-hints').classList.remove('on'); $('p-hints').setAttribute('aria-checked','false'); }
   if(d.music===false){ $('p-music').classList.remove('on'); $('p-bars').classList.remove('on'); }
   if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
   syncAlarm(); }
