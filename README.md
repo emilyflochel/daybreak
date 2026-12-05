@@ -2,39 +2,32 @@
 
 **Win your morning before your feed does.**
 
-Built for the Encode Wellness Hackathon (Mind track), 5 December 2026.
+Built for the Encode Wellness Hackathon (Mind track), 5 December 2026. Design by Celina (Figma page "v3").
 
-Our phone is our alarm, so the moment we switch it off we are one swipe from Instagram. Daybreak owns the first 10 minutes after the alarm: instead of a feed you get a daily mini crossword. Feeds never end, but games do. When you finish, you are nudged to get up, and your feeds unlock.
+Our phone is our alarm, so the moment we switch it off we are one swipe from Instagram. Daybreak is the alarm: you turn it off inside the app, and instead of a feed you get today's five short games. Feeds never end, but games do. We don't block anything, we just give you something better to do first.
 
 ## Try it
 
-Open `index.html` in any browser. It is one self-contained file with no build step, no login and no database. On a laptop it shows inside a phone frame; on a phone it fills the screen.
+Open `index.html` in any browser. One self-contained file, no build step, no login, fake data. On a laptop it shows in a phone frame; on a phone it fills the screen.
 
-## The four screens
+## Demo path (about 2 minutes)
 
-1. **Good morning**: a simulated alarm. Tap *Stop alarm* and the sun comes up. (A web app cannot replace the real alarm, so this is simulated.)
-2. **Daily mini crossword**: a 5x5 grid with its own on-screen keyboard. One clue per puzzle is a *personal clue* about your day (fake for the demo), marked with a coral dot.
-3. **Done**: time taken, streak, a share button and a "now get up" nudge.
-4. **Feed unlock countdown**: "Instagram unlocks in m:ss", counting down to 10 minutes after you stopped the alarm, plus a short get-up checklist. Simulated, no real app blocking.
+1. **Wake up**: tap *Go to sleep*. Three seconds later the alarm rings (sound and vibration where supported). Tap *Stop alarm*: the sun rises and you see who's already up.
+2. **Today's five**: word of the day, the mini crossword, and four quick games.
+3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake. One clue is about you (pink dot).
+4. **Check-in**: your time, confetti, today's weather and how you feel.
+5. **Start your day**: today's morning stats and three habits to tick off. *Start my day* loops back to the alarm for the next demo.
 
-## Demo controls (for the stage)
+## Stage shortcuts
 
-- **Skip the countdown**: triple tap the big countdown number.
-- **Demo panel**: triple tap the Daybreak logo on the crossword screen (or press the backtick key on a laptop). It can solve the puzzle, skip the countdown, switch puzzle or restart.
-- Playing on a laptop: type letters, Backspace to delete, Tab or Enter for the next clue, Space to switch direction, arrow keys to move.
+- Crossword: long-press the "Mini crossword" title, or press the backtick key, to fill the grid.
+- Alarm screen: backtick rings the alarm.
+- Laptop typing: letters, Backspace, Tab or Enter for the next clue, Space to switch direction, arrow keys.
 
-## Puzzles
+## The puzzle
 
-Three hand-made puzzles rotate by day. Each one passes the checklist from the team brief: every answer fits its slot, every crossing letter matches both ways, and each has one personal clue.
+| Across | Down |
+|---|---|
+| 1 CAB, 4 SALAD, 6 ARISE, 7 TOKEN, 8 LED | 1 CAROL (personal clue), 2 ALIKE, 3 BASED, 4 SAT, 5 DEN |
 
-| Puzzle | Across | Down | Personal clue |
-|---|---|---|---|
-| 1 | CRISP, ARENA, SALSA | CLASS, IDEAL, PLAZA | 5 Across, SALSA |
-| 2 | VAPOR, SUSHI, THEME | VISIT, PASTE, RAISE | 4 Across, SUSHI |
-| 3 | PIZZA, TABLE, HEART | PATCH, ZEBRA, AGENT | 1 Across, PIZZA |
-
-To change a puzzle, edit the `PUZZLES` list near the top of the script in `index.html`. Each `grid` is five rows of five letters with `#` for a black square.
-
-## V2 ideas (not built today)
-
-Automatic crossword generation, real app blocking, a friends league, a money forfeit or group pot, 2am mode for parking night thoughts, and calendar integration for real personal clues.
+Edit `PUZ` in the script to change it. `#` is a black square.
