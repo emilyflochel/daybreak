@@ -205,7 +205,6 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .cell.ok{background:var(--mint)}
 .cell.ok.cur{background:var(--sun)}
 .cell.bad{color:#d92d20}
-.cell.pers::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--pink);border:1px solid var(--ink)}
 .cell.pop{animation:pop .22s var(--spring)}
 @keyframes pop{50%{transform:scale(1.15)}}
 .cell.shake{animation:shk .25s ease-in-out}
@@ -213,7 +212,6 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .cluebar{margin-top:14px;background:var(--ink);color:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:10px;align-items:center;min-height:84px;width:100%}
 .cluebar .t{flex:1}
 .cluebar small{display:block;color:var(--sun);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
-.cluebar.pers small{color:#ff9cc0}
 .cluebar .nx{color:rgba(255,255,255,.7);font-size:22px;font-weight:700}
 .kb{margin:auto -24px 0;background:var(--keys);padding:14px 4px max(env(safe-area-inset-bottom),18px);border-radius:28px 28px 0 0;display:grid;gap:9px}
 .kr{display:flex;justify-content:center;gap:5px}
@@ -836,7 +834,7 @@ function renderToday(){
   const hero=xwDone
     ?`<button class="donerow tap" data-play="xw"><span class="num">01</span><div class="t"><b>Mini crossword</b><small>Done in ${fmt(S.times.xw)}</small></div><span class="tick">✓</span></button>`
     :`<button class="hero tap" data-play="xw"><div class="minigrid">${[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1].map(k=>`<i class="${k?'k':''}"></i>`).join('')}</div>
-       <span class="num">01</span><h2>Mini crossword</h2><p>5x5, one clue is about you</p>
+       <span class="num">01</span><h2>Mini crossword</h2><p>5x5, same puzzle for the whole team</p>
        <div class="foot"><span class="play">Play →</span><span class="avs"><span class="av" style="background:var(--violet)">E</span><span class="av" style="background:var(--mint)">J</span><span class="av" style="background:var(--sun)">S</span></span>3 done</div></button>`;
   h+= xwDone? hero+wotdCard : wotdCard+hero;
   h+=`<div class="games">${ON().slice(1).map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
@@ -855,16 +853,16 @@ $('t-list').addEventListener('click',e=>{
 function startGame(id){ const fn=window['start_'+id]; if(fn) fn(); else toast('This game is coming next'); }
 
 /* ---------- M3 Mini crossword ---------- */
-/* Three hand-made puzzles, one per day. # is a black square. Each has one personal clue. */
+/* Three hand-made puzzles, one per day, the same for everyone so times compare. # is a black square. */
 const PUZZLES=[
- {grid:['#CAB#','SALAD','ARISE','TOKEN','#LED#'],personal:'D1',
+ {grid:['#CAB#','SALAD','ARISE','TOKEN','#LED#'],
   clues:{A1:'Taxi you won’t need if you’re up on time',A4:'Green lunch in a bowl',A6:'Get up, like the sun',A7:'Small gesture, or an arcade coin',A8:'Showed the way, or a tiny bulb',
-         D1:'From your calendar: ___ singing with the team, 7pm',D2:'Like two peas in a pod',D3:'Located, as in London-___',D4:'Took a seat',D5:'Cosy room, or a fox’s home'}},
- {grid:['#GET#','HEART','ANGER','DELAY','#SET#'],personal:'D3',
+         D1:'Christmas song, sung door to door',D2:'Like two peas in a pod',D3:'Located, as in London-___',D4:'Took a seat',D5:'Cosy room, or a fox’s home'}},
+ {grid:['#GET#','HEART','ANGER','DELAY','#SET#'],
   clues:{A1:'“Time to ___ up!”',A4:'It beats all day without a break',A6:'Feeling a comment section can stir up',A7:'The snooze button’s only job',A8:'Alarm ___ for 7:00',
-         D1:'What you inherit from your parents',D2:'Bird with famously sharp eyes',D3:'From your calendar: Saturday brunch at 11, your weekly ___',D4:'Ate, as in “___ breakfast”',D5:'Give it a go'}},
- {grid:['#MAN#','CORAL','ANIME','RESET','#YES#'],personal:'A6',
-  clues:{A1:'Snow___, built after a big fall',A4:'Colourful reef builder',A6:'From your calendar: ___ night with Jordan, 8pm',A7:'Fresh start for a morning, or a router',A8:'Opposite of no',
+         D1:'What you inherit from your parents',D2:'Bird with famously sharp eyes',D3:'Something nice you give yourself',D4:'Ate, as in “___ breakfast”',D5:'Give it a go'}},
+ {grid:['#MAN#','CORAL','ANIME','RESET','#YES#'],
+  clues:{A1:'Snow___, built after a big fall',A4:'Colourful reef builder',A6:'Japanese animation style',A7:'Fresh start for a morning, or a router',A8:'Opposite of no',
          D1:'What a coffee a day quietly costs',D2:'Get up, like the sun',D3:'What you call people',D4:'It needs a parking space',D5:'Allow'}},
 ];
 let dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5);};
@@ -883,9 +881,8 @@ function startXW(){
     if(a||d){n++;nums[r*5+c]=n;
       if(a){const idx=[];for(let cc=c;open(r,cc);cc++)idx.push(r*5+cc);X.entries['A'+n]={k:'A'+n,idx};}
       if(d){const idx=[];for(let rr=r;open(rr,c);rr++)idx.push(rr*5+c);X.entries['D'+n]={k:'D'+n,idx};}}}
-  const pers=new Set([X.entries[PUZ.personal].idx[0]]);
   $('x-grid').innerHTML=g.join('').split('').map((ch,i)=>ch==='#'?'<div class="cell k" aria-hidden="true"></div>'
-    :`<div class="cell${pers.has(i)?' pers':''}" data-i="${i}" role="gridcell">${nums[i]?`<span class="n">${nums[i]}</span>`:''}<span class="l"></span></div>`).join('');
+    :`<div class="cell" data-i="${i}" role="gridcell">${nums[i]?`<span class="n">${nums[i]}</span>`:''}<span class="l"></span></div>`).join('');
   X.cells=[...$('x-grid').children];
   X.cur=X.entries.A1.idx[0];
   $('x-msg').textContent='';
@@ -903,9 +900,7 @@ function renderXW(){
     el.querySelector('.l').textContent=X.letters[i];
     el.classList.toggle('word',e.idx.includes(i)); el.classList.toggle('cur',i===X.cur);
     const show=HINTS||X.checked; el.classList.toggle('ok',HINTS&&!!X.letters[i]&&X.letters[i]===sol(i)); el.classList.toggle('bad',show&&!!X.letters[i]&&X.letters[i]!==sol(i)); });
-  const pers=e.k===PUZ.personal;
-  $('x-clue').classList.toggle('pers',pers);
-  $('x-cl').textContent=e.k.slice(1)+' '+(e.k[0]==='A'?'Across':'Down')+(pers?' · about you':'');
+  $('x-cl').textContent=e.k.slice(1)+' '+(e.k[0]==='A'?'Across':'Down');
   $('x-ct').textContent=PUZ.clues[e.k];
 }
 function anim(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}

@@ -14,7 +14,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 1. **Wake up**: the page opens on an iPhone-style lock screen. The alarm is set in Daybreak (setup or Settings). At bedtime a Daybreak notification says "Phone down in 30 to get 8 hours". Tap the lock-screen clock to jump to the morning: 3 seconds later the alarm rings (sound and vibration where supported) and a Daybreak notification appears. Tap the notification to turn it off; it opens the Daybreak app, the sun rises and you see who's already up.
 2. **Today's five**: word of the day, the mini crossword, and four quick games.
-3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake. One clue is about you (pink dot).
+3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake.
 4. **Check-in**: your time, confetti, today's weather and how you feel.
 5. **Start your day**: today's morning stats and three habits to tick off. *Start my day* loops back to the alarm for the next demo.
 
@@ -41,13 +41,13 @@ All names, times and team data are made up for the demo.
 
 ## The puzzles
 
-Three hand-made 5x5 puzzles rotate by day. Each has one personal clue (pink dot). Edit `PUZZLES` in the script to change them; `#` is a black square.
+Three hand-made 5x5 puzzles rotate by day. Everyone on the team gets the same puzzle, so times can be compared on the leaderboard. Edit `PUZZLES` in the script to change them; `#` is a black square.
 
-| # | Across | Down | Personal clue |
-|---|---|---|---|
-| 1 | CAB, SALAD, ARISE, TOKEN, LED | CAROL, ALIKE, BASED, SAT, DEN | 1 Down, CAROL |
-| 2 | GET, HEART, ANGER, DELAY, SET | GENES, EAGLE, TREAT, HAD, TRY | 3 Down, TREAT |
-| 3 | MAN, CORAL, ANIME, RESET, YES | MONEY, ARISE, NAMES, CAR, LET | 6 Across, ANIME |
+| # | Across | Down |
+|---|---|---|
+| 1 | CAB, SALAD, ARISE, TOKEN, LED | CAROL, ALIKE, BASED, SAT, DEN |
+| 2 | GET, HEART, ANGER, DELAY, SET | GENES, EAGLE, TREAT, HAD, TRY |
+| 3 | MAN, CORAL, ANIME, RESET, YES | MONEY, ARISE, NAMES, CAR, LET |
 
 Settings has a *Crossword hints* switch. On, letters turn mint or shake as you type. Off, the grid is only checked once it's full.
 
