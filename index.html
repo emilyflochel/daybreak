@@ -271,6 +271,8 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .stats{display:flex;justify-content:space-around;margin:8px 0 10px;position:relative}
 .stats .num{font-size:36px}
 .stats small{display:block;font-weight:700;font-size:13px;margin-top:4px}
+.win.slim{padding:8px 12px;margin-top:12px}.win.slim .stats{margin:4px 0}.win.slim .stats .num{font-size:26px}.win.slim .stats small{font-size:12px;margin-top:2px}
+#m6 .weather{margin-top:14px}#m6 .plan{margin-top:12px}
 .win p{font-weight:600;font-size:15px;position:relative}
 .habits{margin-top:14px;padding:12px 16px;text-align:left}
 .habit{display:flex;align-items:center;gap:12px;padding:9px 0;width:100%;font-size:16px;font-weight:700;transition:color .2s}
@@ -562,12 +564,12 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
   <section class="screen" id="m6" aria-label="Start your day">
     <h1>You’re up. Nice.</h1>
     <p class="sub" id="m6-sub">You started with a puzzle, not a scroll.</p>
-    <div class="card win" id="w-card">
-      <div class="caps" style="position:relative;font-size:12px">Today's morning</div>
+    <div class="card weather"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linecap="round"><path d="M12 26h17a6 6 0 0 0 0-12 9 9 0 0 0-17 2 5 5 0 0 0 0 10z"/><path d="M14 31l-1.5 3M20 31l-1.5 3M26 31l-1.5 3"/></svg>
+      <div><b>8°C and rainy, 11°C by lunch</b><span>Wrap up warm and take a brolly.</span></div></div>
+    <div class="card plan" id="w-plan2"></div>
+    <div class="card win slim" id="w-card">
       <div class="stats"><div><span class="num" id="w-games">1</span><small id="w-gl">game</small></div><div><span class="num" id="w-fast">1:24</span><small>fastest</small></div><div><span class="num" id="w-streak">6</span><small>day streak</small></div></div>
-      <p>Your feeds are always there. Your morning was better.</p>
     </div>
-    <div class="card plan" id="w-plan2" hidden></div>
     <div class="card habits"><div class="caps mute" style="font-size:12px">Your morning habits</div><div id="w-habits"></div></div>
     <div class="spacer"></div>
     <button class="btn tap" id="b-startday">Start my day</button>
@@ -1402,11 +1404,11 @@ function wakePlan(){ if(TONIGHT.length){ PLAN=TONIGHT; TONIGHT=[]; planDone=PLAN
 function planHTML(){
   return `<div class="planhd"><b>On today</b><small>What you said last night</small></div><ul class="plist">${PLAN.map((g,i)=>`<li><button class="habit ${planDone[i]?'on':''}" data-p="${i}" aria-pressed="${!!planDone[i]}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${g}</button></li>`).join('')}</ul>`;
 }
-/* Shown on the "ready for the day" check-in under the weather; on Start your day only if you skipped the crossword */
+/* Shown on the check-in under the weather, and always on Start your day */
 function renderPlan(where){
   const el=$(where==='m6'?'w-plan2':'w-plan'); if(!el) return;
-  const show=PLAN.length&&(where==='m6'?!S.done.xw:true);
-  el.hidden=!show; if(show) el.innerHTML=planHTML();
+  if(where==='m6'){ el.hidden=false; el.innerHTML=PLAN.length?planHTML():`<div class="planhd"><b>On today</b><small>Nothing from last night</small></div><p class="mute" style="margin:6px 0 0;font-size:14px">Tonight, tell Daybreak what you want to achieve tomorrow and it’ll be here.</p>`; return; }
+  const show=PLAN.length; el.hidden=!show; if(show) el.innerHTML=planHTML();
 }
 ['w-plan','w-plan2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;planDone[i]=!planDone[i];b.classList.toggle('on',planDone[i]);b.setAttribute('aria-pressed',planDone[i]);}));
 $('m1-nudge').onclick=()=>show('e1');
