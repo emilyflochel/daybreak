@@ -1141,6 +1141,11 @@ function weekBoard(){
 let MATES=[
   {n:'Celina',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:7,maths:190},
   {n:'Emily',wake:6*60+52,c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125}];
+var LIVE_ON=false, liveReady=false; const FAKE_MATES=MATES.slice();
+try{ const c=JSON.parse(localStorage.getItem('daybreak-live-cache')||'null');
+  if(c&&c.day===new Date().toDateString()&&Array.isArray(c.mates)&&c.mates.length){ MATES=c.mates; LIVE_ON=true; } }catch(e){}
+const roomLoading=()=>!liveReady&&!LIVE_ON;
+const LOADING='<p class="mute" style="padding:16px 0;text-align:center;font-size:14px">Loading the room…</p>';
 /* 'Up' means they've opened Daybreak to turn their alarm off, before your current time */
 const nowMin=()=>ALARM+(S.alarmAt?Math.floor((Date.now()-S.alarmAt)/60000):0);
 const isUp=m=>m.wake!=null&&m.wake<=nowMin();
@@ -1150,6 +1155,7 @@ function whoIsUp(){
   const chip=(m,cls,sub)=>`<div class="mate ${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0])}<i></i></div><b>${esc(m.n)}</b><small>${sub}</small></div>`;
   const me=chip({n:NAME,c:SWATCH[myColor]},'me',S.alarmAt?hm(nowMin()):'now');
     $('up-count').textContent=(up.length+1)+' of '+(MATES.length+1)+' in Team Hackathon';
+  if(roomLoading()){ $('wu-list').innerHTML=LOADING; $('tup-note').textContent=''; return; }
   $('wu-list').innerHTML=up.map(m=>chip(m,'',hm(m.wake))).join('')+me+asleep.map(m=>chip(m,'asleep','zzz')).join('');
   const xw=up.filter(m=>m.xw).length;
   $('tup-note').innerHTML=up.length?`<b>${esc(up[0].n)}</b> was first up at ${hm(up[0].wake)}. ${xw?xw+(xw===1?' has':' have')+' done the crossword.':'No crosswords yet.'}`
@@ -1201,9 +1207,11 @@ function top3HTML_old(id,all){
   return `<ul class="top3">${all.slice(0,3).map(row).join('')}${mi>2?row(all[mi],mi):''}</ul>`; }
 function renderGameLB(id){
   const el=$('c-lb'); if(!el) return; if(!id){ el.hidden=true; return; } el.hidden=false;
+  if(roomLoading()){ el.innerHTML=LOADING; return; }
   const all=todayRank(id), mi=all.findIndex(p=>p.me);
   el.innerHTML=`<div class="hd"><b>${GAME_NAME[id]}, today</b><small>${mi>=0?'You’re '+ord(mi+1)+' of '+all.length:''}</small></div>${top3HTML(id,all)}`; }
 function renderLB(){
+  if(roomLoading()){ $('lb-body').innerHTML=LOADING; return; }
   document.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===lbSeg));
   document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',b.dataset.per===lbPer));
   if(lbPer==='week') return renderWeek();
@@ -1393,7 +1401,6 @@ statusBar();
 /* ---------- Live room leaderboard (demo) ----------
    Everyone who opens the demo posts their own scores to one shared public ntfy.sh topic (no account needed)
    and reads everyone else's back. If the network fails, the app silently keeps the made-up team. */
-var LIVE_ON=false; const FAKE_MATES=MATES.slice();
 const LIVE_URL='https://ntfy.sh/daybreak-encode-5dec-r8k2';
 const LIVE_ID=(()=>{ try{ let id=localStorage.getItem('daybreak-live-id'); if(!id){ id=Math.random().toString(36).slice(2,10); localStorage.setItem('daybreak-live-id',id);} return id; }catch(e){ return 'x'+Math.random().toString(36).slice(2,8); } })();
 let liveT=null, lastSent='';
@@ -1405,6 +1412,8 @@ function livePush(){ try{
   const body=JSON.stringify(me); if(body===lastSent) return; lastSent=body;
   fetch(LIVE_URL,{method:'POST',body,keepalive:true}).catch(()=>{ lastSent=''; });
 }catch(e){} }
+function liveRerender(){ if(current==='l1') renderLB(); else if(current==='today') renderToday(); else if(current==='m4'&&lastGid) renderGameLB(lastGid); }
+function markReady(){ if(liveReady) return; liveReady=true; liveRerender(); }
 async function livePull(){ try{
   const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),5000);
   const r=await fetch(LIVE_URL+'/json?poll=1&since=12h',{signal:ac.signal}); clearTimeout(to); if(!r.ok) return;
@@ -1416,9 +1425,10 @@ async function livePull(){ try{
     m:typeof d.m==='string'?d.m.replace(/[<>&"']/g,'').slice(0,14):null,xw:ok(d.xw),sort:ok(d.sort),odd:ok(d.odd),bird:ok(d.bird),maths:ok(d.maths),live:true}));
   if(!live.length) return;
   LIVE_ON=true; MATES=live;
-  if(current==='l1') renderLB(); else if(current==='today') renderToday(); else if(current==='m4'&&lastGid) renderGameLB(lastGid);
-}catch(e){} }
-setTimeout(()=>{ livePush(); livePull(); },1500);
+  try{ localStorage.setItem('daybreak-live-cache',JSON.stringify({day:today(),mates:live})); }catch(e){}
+  liveRerender();
+}catch(e){} finally{ markReady(); } }
+livePush(); livePull(); setTimeout(markReady,5000);
 setInterval(()=>{ if(['l1','today','m4'].includes(current)) livePull(); },12000);
 </script>
 </body>
