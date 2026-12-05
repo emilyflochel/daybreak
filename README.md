@@ -21,7 +21,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 ## Everything else in v3
 
 - **First-time setup** (shown the first time the page opens, or add `#setup` to the URL): name and wake-up time, pick your games and habits, Team Dawn with invite code DAWN-42.
-- **Games**: Sunrise Sort (sort the colours into jars), Odd One Out (5 rounds, harder each time), Birdsong (repeat the song, up to 5 notes), Quick Maths (reach 211 from the tiles). Finishing all of them opens **All done** with a bonus puzzle.
+- **Games**: Sunrise Sort (sort the colours into jars), Odd One Out (5 rounds, harder each time), Birdsong (repeat the song: starts at 3 notes, adds one each round up to 8, all four birds, a bit faster each round), Quick Maths (reach 211 from the tiles). Finishing all of them opens **All done** with a bonus puzzle.
 - **Word of the day** with pronunciation and yesterday's word quiz.
 - **Friends tab**: team leaderboard with moods and a nudge, plus best scores by game.
 - **Leaderboard (Friends tab)**: Today or This week. The week view ranks crossword points (5 for 1st each day down to 1 for playing) with a day-by-day strip; By game shows the week's bests.

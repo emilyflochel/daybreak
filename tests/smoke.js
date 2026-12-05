@@ -49,12 +49,13 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
   });
   await step('Birdsong played', async () => {
     await page.click("[data-play=bird]");
-    for (let r = 1; r <= 5; r++) {
-      await page.waitForFunction(r => BD.round === r && !document.getElementById('g3-birds').classList.contains('wait'), r, { timeout: 8000 });
-      for (const b of await page.evaluate(r => BD.seq.slice(0, r), r)) { await page.click(`[data-b="${b}"]`); await page.waitForTimeout(120); }
+    if (new Set(await page.evaluate(() => BD.seq)).size < 4) throw new Error('song should use all four birds');
+    for (let r = 1; r <= 6; r++) {
+      await page.waitForFunction(r => BD.round === r && !document.getElementById('g3-birds').classList.contains('wait'), r, { timeout: 10000 });
+      for (const b of await page.evaluate(() => BD.seq.slice(0, BD.len))) { await page.click(`[data-b="${b}"]`); await page.waitForTimeout(120); }
       await page.waitForTimeout(900);
     }
-    await on('m4'); await page.click('#b-backgames');
+    await on('m4'); if (!(await page.textContent('#c-lb')).includes('Birdsong')) throw new Error('game leaderboard missing'); await page.click('#b-backgames');
   });
   await step('Quick Maths played', async () => {
     await page.click('[data-play=maths]');

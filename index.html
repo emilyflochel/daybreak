@@ -405,6 +405,16 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
 .bgrow .sq{width:42px;height:42px;border-radius:11px;border:var(--bd);display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:17px;flex:none}
 .bgrow .t{flex:1}.bgrow .t b{display:block;font-size:17px}.bgrow .t small{font-size:13px;color:var(--mute);font-weight:600}
 .bgrow .t small.best{color:#1f9c77}
+.bgcard{padding:12px 14px}.bgcard .bgrow{padding:0}
+.top3{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid rgba(36,18,58,.12);display:grid;gap:6px}
+.top3 li{display:flex;align-items:center;gap:10px;font-size:15px}
+.top3 .md{width:24px;height:24px;border-radius:12px;border:var(--bd);display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.top3 li .av{width:26px;height:26px;font-size:11px}
+.top3 li b{flex:1;font-weight:700}.top3 li span.v{font-family:var(--head);font-weight:800}
+.top3 li.me{background:#fff3c4;border-radius:10px;margin:0 -6px;padding:2px 6px}
+.top3 li.gap{color:var(--mute);font-size:12px;justify-content:center}
+.glb{padding:12px 14px;margin-top:14px;text-align:left}.glb .hd{display:flex;justify-content:space-between;align-items:baseline}.glb .hd b{font-size:16px}.glb .hd small{color:var(--mute);font-size:13px}
+.glb .top3{border-top:0;margin-top:6px;padding-top:0}
 .bgrow .who{display:flex;align-items:center;gap:8px;text-align:left}.bgrow .who small{display:block;font-size:12px;font-weight:700}.bgrow .who b{font-size:15px}
 .note{background:#ece4ff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;margin-top:12px}
 /* ---------- Settings ---------- */
@@ -542,6 +552,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
     </div>
     <h1 style="font-size:30px">Crossword solved!</h1>
     <p class="sub" id="c-sub">1 of 5 done. Quick check-in.</p>
+    <div class="card glb" id="c-lb"></div>
     <div class="card weather"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linecap="round"><path d="M12 26h17a6 6 0 0 0 0-12 9 9 0 0 0-17 2 5 5 0 0 0 0 10z"/><path d="M14 31l-1.5 3M20 31l-1.5 3M26 31l-1.5 3"/></svg>
       <div><b>8°C and rainy</b><span>Wrap up warm and take a brolly.</span></div></div>
     <div class="card feel"><div class="hd"><b>How are you feeling?</b><small>Team can see</small></div>
@@ -589,7 +600,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
   <section class="screen" id="g3" aria-label="Birdsong">
     <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Birdsong</h3><span class="timer" id="g3-t" style="background:var(--mint)">0:00</span></div>
     <h1 class="gtitle">Repeat the song</h1>
-    <p class="gsub">4 birds sing and light up. Repeat the song, one note longer each round. One mistake ends it.</p>
+    <p class="gsub">4 birds sing and light up. Starts at 3 notes, then one longer and a bit faster each round. One mistake ends it.</p>
     <div class="rounds" id="g3-r"></div>
     <div class="board"><div class="birds" id="g3-birds"></div></div>
     <div class="status" id="g3-s">Listen…</div>
@@ -844,9 +855,8 @@ function renderToday(){
   h+= xwDone? hero+wotdCard : wotdCard+hero;
   h+=`<div class="games">${ON().slice(1).map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
       <span class="tick">✓</span><span class="num">${g.n}</span><b>${g.name}</b><small>${S.done[g.id]?'Done in '+fmt(S.times[g.id]):g.mins}</small></button>`).join('')}</div>`;
-  if(n===0) h+=`<button class="linkbtn tap" data-go="m6">Not today, start my day →</button>`;
-  else if(n<ON().length) h+=`<p class="hint">Pick another game, or start your day</p><button class="btn tap" data-go="m6">OK, I'm up</button>`;
-  else h+=`<p class="hint">All done. What a morning.</p><button class="btn tap" data-go="g5">See how you did</button>`;
+  if(n<ON().length) h+=`<p class="hint">${n?'Pick another game, or':'Play a game, or'} head into your day</p><button class="btn tap" data-go="m6">OK, I'm up</button>`;
+  else h+=`<p class="hint">All done. What a morning.</p><div style="display:grid;gap:10px"><button class="btn tap" data-go="m6">OK, I'm up</button><button class="btn ghost tap" data-go="g5">See how you did</button></div>`;
   $('t-list').innerHTML=h;
 }
 SCREEN_HOOKS.today=renderToday;
@@ -941,7 +951,7 @@ function checkSolved(){
     X.solved=true; stopTimers(); const secs=Math.max(1,Math.round((Date.now()-X.t0)/1000));
     S.done.xw=true; S.times.xw=secs; $('x-msg').textContent='Solved!';
     X.cells.forEach((c,k)=>setTimeout(()=>anim(c,'pop'),k*25));
-    setTimeout(()=>showSolved('Crossword solved!',secs),900);
+    setTimeout(()=>showSolved('Crossword solved!',secs,null,'xw'),900);
   } else if(X.letters.every((l,i)=>sol(i)==='#'||l)){
     const n=X.letters.filter((l,i)=>sol(i)!=='#'&&l!==sol(i)).length; X.checked=true; renderXW();
     $('x-msg').textContent='Not quite: '+n+(n===1?' letter is':' letters are')+' wrong';
@@ -985,7 +995,8 @@ $('c-chips').addEventListener('click',e=>{
     inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); inp.addEventListener('blur',done);}
 });
 let afterSolved='today';
-function showSolved(title,secs,timeText){
+function showSolved(title,secs,timeText,gid){
+  renderGameLB(gid);
   $('m4').querySelector('h1').textContent=title;
   $('c-time').textContent=timeText||fmt(secs); $('c-time').style.fontSize=(timeText&&timeText.length>5)?'30px':'';
   const n=doneCount();
@@ -1040,7 +1051,7 @@ function finishGame(id,title,badge){
   const secs=G.elapsed(); stopTimers();
   if(bonusRound){ bonusRound=false; toast('Bonus solved in '+fmt(secs)+'. Just for fun.'); setTimeout(()=>show('g5'),700); return; }
   S.done[id]=true; S.times[id]=secs;
-  setTimeout(()=>showSolved(title,secs,badge),650);
+  setTimeout(()=>showSolved(title,secs,badge,id),650);
 }
 const G={elapsed:()=>0};
 window.start_sort=()=>startSort(); window.start_odd=()=>startOdd(); window.start_bird=()=>startBird(); window.start_maths=()=>startMaths();
@@ -1103,32 +1114,36 @@ DEMO_WIN.g2=()=>{ if(OD.won)return; OD.won=true; OD.r=5; finishGame('odd','Spott
 /* ---------- G3 Birdsong ---------- */
 const BIRDS=[{n:'Robin',c:'var(--sun)',f:523.25},{n:'Finch',c:'var(--pink)',f:659.25},{n:'Wren',c:'var(--mint)',f:783.99},{n:'Lark',c:'var(--violet)',f:1046.5}];
 const birdSvg='<svg viewBox="0 0 52 52" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linejoin="round"><path d="M8 30c0-11 8-19 18-19s16 7 16 15c0 10-8 17-18 17-9 0-16-5-16-13z" fill="#fff"/><path d="M42 22l7 3-7 3" fill="#fff"/><circle cx="33" cy="22" r="2" fill="#24123a" stroke="none"/><path d="M14 30c4 0 9 3 11 9"/></svg>';
-let BD;
+let BD; const BIRD_START=3, BIRD_MAX=8, BIRD_ROUNDS=BIRD_MAX-BIRD_START+1;
 function tone(f,ms=380){ try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended')audio.resume();
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime; o.type='triangle'; o.frequency.setValueAtTime(f,t); o.frequency.linearRampToValueAtTime(f*1.06,t+ms/2000);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.2,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+ms/1000); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+ms/1000+.05);}catch(e){} }
 function lightBird(i,ms=420){ const el=$('g3-birds').children[i]; el.classList.add('lit'); tone(BIRDS[i].f,ms); setTimeout(()=>el.classList.remove('lit'),ms); }
 function startBird(){
-  BD={seq:[],pos:0,round:0,over:false}; const rnd=dayRand('bird'); for(let i=0;i<5;i++)BD.seq.push(Math.floor(rnd()*4));
+  BD={seq:[],pos:0,round:0,len:0,best:0,over:false}; const rnd=dayRand('bird');
+  // all four birds, shuffled, open the song (so the first 3-note round uses 3 different birds), then no bird twice in a row
+  const four=[0,1,2,3]; for(let i=3;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [four[i],four[j]]=[four[j],four[i]]; } BD.seq=four;
+  while(BD.seq.length<BIRD_MAX){ let b; do b=Math.floor(rnd()*4); while(b===BD.seq[BD.seq.length-1]); BD.seq.push(b); }
   $('g3-birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}" style="background:${b.c}">${birdSvg}${b.n}</button>`).join('');
   G.elapsed=gameClock('g3-t'); show('g3'); setTimeout(()=>nextBirdRound(),700);
 }
-function birdRounds(){ $('g3-r').innerHTML=`<span>Round ${Math.min(BD.round,5)}: ${BD.pos} of ${BD.round} notes</span>`+[0,1,2,3,4].map(i=>`<i style="${i<BD.round-1||(i===BD.round-1&&BD.pos===BD.round)?'background:var(--mint)':''}"></i>`).join(''); }
+function birdRounds(){ $('g3-r').innerHTML=`<span>Round ${BD.round} of ${BIRD_ROUNDS}: ${BD.pos} of ${BD.len} notes</span>`+[...Array(BIRD_ROUNDS).keys()].map(i=>`<i style="${i<BD.round-1||(i===BD.round-1&&BD.pos===BD.len)?'background:var(--mint)':''}"></i>`).join(''); }
 function nextBirdRound(){
-  if(BD.over||current!=='g3')return; BD.round++; BD.pos=0; birdRounds();
+  if(BD.over||current!=='g3')return; BD.round++; BD.len=BIRD_START+BD.round-1; BD.pos=0; birdRounds();
   $('g3-birds').classList.add('wait'); $('g3-s').textContent='Listen…';
-  BD.seq.slice(0,BD.round).forEach((b,k)=>setTimeout(()=>lightBird(b),k*620+200));
-  setTimeout(()=>{ if(BD.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.round} bird${BD.round>1?'s':''}`; },BD.round*620+200);
+  const gap=Math.max(400,620-BD.round*40), ms=Math.max(280,420-BD.round*25); // gets quicker each round
+  BD.seq.slice(0,BD.len).forEach((b,k)=>setTimeout(()=>lightBird(b,ms),k*gap+200));
+  setTimeout(()=>{ if(BD.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.len} birds`; },BD.len*gap+200);
 }
 $('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||BD.over||!BD.round||$('g3-birds').classList.contains('wait'))return; const i=+b.dataset.b; lightBird(i,260);
-  if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.round-1; S.notes=best; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
+  if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.best; S.notes=best; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
     finishGame('bird','Song over!',best+(best===1?' note':' notes')); return; }
   BD.pos++; birdRounds();
-  const left=BD.round-BD.pos; $('g3-s').textContent=left?`Your turn: tap ${left} more bird${left>1?'s':''}`:'Lovely!';
-  if(!left){ if(BD.round>=5){ BD.over=true; S.notes=5; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!','5 notes'); }
+  const left=BD.len-BD.pos; $('g3-s').textContent=left?`Your turn: tap ${left} more bird${left>1?'s':''}`:'Lovely!';
+  if(!left){ BD.best=BD.len; if(BD.len>=BIRD_MAX){ BD.over=true; S.notes=BIRD_MAX; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!',BIRD_MAX+' notes'); }
     else { $('g3-birds').classList.add('wait'); setTimeout(nextBirdRound,800); } }
 });
-DEMO_WIN.g3=()=>{ if(BD.over)return; BD.over=true; S.notes=5; finishGame('bird','Perfect song!','5 notes'); };
+DEMO_WIN.g3=()=>{ if(BD.over)return; BD.over=true; S.notes=BIRD_MAX; finishGame('bird','Perfect song!',BIRD_MAX+' notes'); };
 
 /* ---------- G4 Quick Maths ---------- */
 const MATHS={tiles:[25,9,7,2,4,1],target:211}, BONUS_MATHS={tiles:[50,7,3,6,2,1],target:352};
@@ -1203,7 +1218,7 @@ const wkStamp=()=>{ const d=new Date(); d.setDate(d.getDate()-wkIdx()); return d
 function weekScore(p,g,d){ // p = mate or me, g = game id, d = day 0-6 (past days only)
   const r=seeded(wkStamp()+p.n+g+d); r(); r(); const play=r()<(p.n==='Alex'?.35:p.me?1:.86); if(!play) return null;
   const base=g==='bird'?(p[g]||7):(p[g]||(g==='xw'?150:120)); const f=.78+r()*.5;
-  return g==='bird'?Math.max(3,Math.round(base*(1.25-f/2))):Math.round(base*f); }
+  return g==='bird'?Math.min(BIRD_MAX,Math.max(3,Math.round(base*(1.25-f/2)))):Math.round(base*f); }
 function weekBoard(){
   const t=wkIdx(), {played}=standings();
   const people=[{n:NAME,c:SWATCH[myColor],me:true,xw:110,sort:90,odd:100,bird:7,maths:140},...MATES.map(m=>({...m,n:F(m.n)}))];
@@ -1218,7 +1233,7 @@ function weekBoard(){
 const MATES=[
   {n:'Emily',wake:6*60+52,c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125},
   {n:'Sam',wake:7*60+4,c:'var(--mint)',m:'Tired',xw:95,sort:70,odd:95,bird:5,maths:160},
-  {n:'Priya',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:9,maths:190},
+  {n:'Priya',wake:6*60+45,c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:7,maths:190},
   {n:'Jordan',wake:7*60+25,c:'var(--pink)',m:'Excited',xw:172,sort:130,odd:140,bird:4,maths:null},
   {n:'Alex',wake:null,c:'#cfc6e6',m:'Sleepy'}];
 /* 'Up' means they've opened Daybreak to turn their alarm off, before your current time */
@@ -1249,6 +1264,22 @@ function myRank(){ const {played}=standings(); const i=played.findIndex(p=>p.me)
   const sub=i===0?(played[1]?(played[1].xw-played[0].xw)+' seconds ahead of '+played[1].n:'Fastest crossword so far'):(played[i].xw-played[i-1].xw)+' seconds behind '+played[i-1].n;
   return {head,sub}; }
 let nudged=false;
+const GAME_NAME={xw:'Mini crossword',sort:'Sunrise Sort',odd:'Odd One Out',bird:'Birdsong',maths:'Quick Maths'};
+const showV=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):fmt(v);
+function todayRank(id){ // everyone's score today for one game, best first
+  const mine=id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null);
+  const all=[...MATES.filter(m=>isUp(m)&&m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
+  return all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v); }
+const MEDAL=['var(--sun)','#d9d4e6','#f0a46b'];
+function top3HTML(id,all){
+  if(!all.length) return '<ul class="top3"><li class="gap">Nobody has played yet</li></ul>';
+  const row=(p,i)=>`<li class="${p.me?'me':''}"><span class="md" style="background:${MEDAL[i]||'transparent'}">${i+1}</span><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="v">${showV(id,p.v)}</span></li>`;
+  const mi=all.findIndex(p=>p.me);
+  return `<ul class="top3">${all.slice(0,3).map(row).join('')}${mi>2?row(all[mi],mi):''}</ul>`; }
+function renderGameLB(id){
+  const el=$('c-lb'); if(!el) return; if(!id){ el.hidden=true; return; } el.hidden=false;
+  const all=todayRank(id), mi=all.findIndex(p=>p.me);
+  el.innerHTML=`<div class="hd"><b>${GAME_NAME[id]}, today</b><small>${mi>=0?'You’re '+ord(mi+1)+' of '+all.length:''}</small></div>${top3HTML(id,all)}`; }
 function renderLB(){
   document.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===lbSeg));
   document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',b.dataset.per===lbPer));
@@ -1270,11 +1301,9 @@ function renderLB(){
     const val=id=>id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null);
     const show_=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):fmt(v);
     $('lb-body').innerHTML=`<div class="bg">${GM.map(([n,name,col,id])=>{
-      const mine=val(id), all=[...MATES.filter(m=>isUp(m)&&m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
-      const best=all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v)[0];
-      const you=mine==null?'not played yet':show_(id,mine)+(best.me?', fastest!'.replace('fastest',id==='bird'?'longest':'fastest'):'');
-      return `<div class="card bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best.me&&mine!=null?'best':''}">You: ${you}</small></div>
-      <div class="who"><div class="av" style="background:${best.c}">${esc(best.n[0])}</div><div><small>${esc(best.n)}</small><b>${show_(id,best.v)}</b></div></div></div>`;}).join('')}</div>
+      const mine=val(id), all=todayRank(id), best=all[0];
+      const you=mine==null?'not played yet':show_(id,mine)+(best&&best.me?(id==='bird'?', longest!':', fastest!'):'');
+      return `<div class="card bgcard"><div class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${you}</small></div></div>${top3HTML(id,all)}</div>`;}).join('')}</div>
       <div class="note">Best score = fastest time, or longest song for Birdsong. Only the 5 base games count; bonus puzzles are just for fun.</div>`;
   }
 }
@@ -1299,8 +1328,7 @@ function renderWeek(){
         const todayV=p.me?(id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null)):(isUp(MATES.find(m=>F(m.n)===p.n))?p[id]:null);
         return {...p,v:better(id,v,todayV??null)}; }).filter(p=>p.v!=null).sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v);
       const best=all[0], mine=all.find(p=>p.me);
-      return `<div class="card bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${mine?show_(id,mine.v)+(best.me?(id==='bird'?', longest!':', fastest!'):''):'not played this week'}</small></div>
-      ${best?`<div class="who"><div class="av" style="background:${best.c}">${esc(best.n[0])}</div><div><small>${esc(best.n)}</small><b>${show_(id,best.v)}</b></div></div>`:''}</div>`;}).join('')}</div>
+      return `<div class="card bgcard"><div class="bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best&&best.me?'best':''}">You: ${mine?show_(id,mine.v)+(best.me?(id==='bird'?', longest!':', fastest!'):''):'not played this week'}</small></div></div>${top3HTML(id,all)}</div>`;}).join('')}</div>
       <div class="note">Best this week = fastest time, or longest song for Birdsong.</div>`;
   }
 }
