@@ -39,7 +39,8 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     for (let i = 0; i < 25; i++) { if (g[i] === '#') continue; await page.evaluate(i => { X.cur = i; }, i); await page.click(`.key[data-k=${g[i]}]`); }
     await page.waitForTimeout(1300); await on('m4');
   });
-  await step('check-in', async () => { await page.click('[data-f=Calm]'); await page.click('#b-backgames'); await on('today'); });
+  await step('check-in shows weather and last night\'s plan', async () => {
+    const t = await page.textContent('#w-plan'); if (!t.includes('Finish the pitch') || await page.isHidden('#w-plan')) throw new Error('plan missing under the weather'); await page.click('[data-f=Calm]'); await page.click('#b-backgames'); await on('today'); });
   await step('Sunrise Sort (shortcut)', async () => { await page.click('[data-play=sort]'); await page.keyboard.press('Backquote'); await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); });
   await step('Odd One Out played', async () => {
     await page.click('[data-play=odd]');
@@ -72,9 +73,6 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
   });
   await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
-  await step('last night\'s plan shows on Start your day', async () => {
-    await page.evaluate(() => show('m6')); const t = await page.textContent('#w-plan'); if (!t.includes('Finish the pitch')) throw new Error('plan missing');
-  });
   await step('start your day loops to the alarm', async () => {
     await page.click('[data-goto=m6], [data-go=m6]').catch(async () => { await page.evaluate(() => show('m6')); });
     await page.evaluate(() => show('m6')); await page.click('#b-startday'); await page.waitForTimeout(1200); await on('m1');

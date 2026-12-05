@@ -37,7 +37,7 @@ All names, times and team data are made up for the demo.
 ## Evenings
 
 - **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours"). It shows on the night screen; switch it off in Settings.
-- **What do you want to achieve tomorrow?** Tap the nudge, tap the mic and just say it. It's split into a short list you can trim, then *Save and go to sleep*. The next morning it appears on *Start your day*, after the games, to tick off. Voice uses the browser's speech recognition (Chrome, Edge, Safari); anywhere it isn't available or the mic is blocked, you type instead. The claude.ai artifact viewer blocks the microphone, so open `index.html` directly in Chrome or Safari to demo voice.
+- **What do you want to achieve tomorrow?** Tap the nudge, tap the mic and just say it. It's split into a short list you can trim, then *Save and go to sleep*. The next morning it appears as a list under the weather on the check-in after the crossword ("Here's your day"), one point per thing, to tick off. If you skip the crossword it shows on *Start your day* instead. Voice uses the browser's speech recognition (Chrome, Edge, Safari); anywhere it isn't available or the mic is blocked, you type instead. The claude.ai artifact viewer blocks the microphone, so open `index.html` directly in Chrome or Safari to demo voice.
 
 ## The puzzles
 
