@@ -24,7 +24,8 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await step('alarm rings and stops', async () => {
     await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 }).catch(()=>{});
     await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 });
-    await page.click('#b-stop'); await page.click('#b-morning'); await on('today');
+    await page.click('#b-stop'); await on('today');
+    if(!(await page.textContent('#m1-fr2')).includes('in Team Dawn')) throw new Error('who is up missing');
   });
   await step('crossword keeps your letters if you step out', async () => {
     await page.click('[data-play=xw]'); await page.click('.key[data-k=Q]');

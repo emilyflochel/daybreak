@@ -92,16 +92,18 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 #m1 .hello{color:var(--ink)!important;font-size:38px!important;margin-top:4px}
 .upsub{font-size:15px;color:var(--mute);margin-top:8px}
 #m1[data-state=up] .m1-bottom{margin-top:18px;flex:1;grid-template-rows:1fr auto}
-.whoup{padding:16px;color:var(--ink);display:flex;flex-direction:column;gap:10px;overflow:auto}
 .wu-hd{display:flex;justify-content:space-between;align-items:baseline}.wu-hd b{font-size:17px}.wu-hd small{color:var(--mute);font-size:13px}
-.wu-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.wu-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fff;border:var(--bd)}
-.wu-list li .av{width:34px;height:34px;border-radius:17px;font-size:14px}
-.wu-list li b{font-size:15px;display:block}.wu-list li small{font-size:13px;color:var(--mute)}
-.wu-list li .tag{margin-left:auto;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--mint);border:var(--bd)}
-.wu-list li.asleep{opacity:.5;background:transparent;border-style:dashed}.wu-list li.asleep .tag{background:transparent}
-.wu-list li.me{background:#fff3c4}
-.wu-list li.first{font-family:var(--head);font-weight:800;font-size:20px;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--sun);border:var(--bd)}
+.tup{padding:12px 14px;margin:6px 0 14px;display:grid;gap:10px}
+.tup-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}
+.tup-row::-webkit-scrollbar{display:none}
+.tup-row .chip{flex:none;width:58px;display:grid;justify-items:center;gap:3px;text-align:center}
+.tup-row .chip .av{width:40px;height:40px;border-radius:20px;font-size:15px;position:relative}
+.tup-row .chip .av i{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:7px;background:var(--mint);border:1.5px solid var(--ink)}
+.tup-row .chip b{font-size:12px;line-height:1.1}.tup-row .chip small{font-size:11px;color:var(--mute);line-height:1.1}
+.tup-row .chip.asleep{opacity:.45}.tup-row .chip.asleep .av i{background:#cfc6e6}
+.tup-row .chip.me .av{box-shadow:0 0 0 3px var(--sun)}
+.tup-note{margin:0;font-size:13px;color:var(--mute)}.tup-note b{color:var(--ink)}
+.tup .first{color:var(--ink);display:inline-block;font-family:var(--head);font-weight:800;font-size:17px;padding:8px 12px;border-radius:12px;background:var(--sun);border:var(--bd)}
 /* iPhone lock screen */
 .lock{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;color:#fff;padding:calc(max(env(safe-area-inset-top),14px) + var(--sbh,0px) + 6px) 14px max(env(safe-area-inset-bottom),10px);
   font-family:-apple-system,"SF Pro Display","Inter",system-ui,sans-serif;background:linear-gradient(180deg,rgba(10,8,34,.25),rgba(10,8,34,0) 50%)}
@@ -516,7 +518,6 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
       <div class="homebar"></div>
     </div>
     <div class="m1-bottom m1-part p-up">
-      <div class="card whoup" id="whoup"><div class="wu-hd"><b id="m1-fr">Who’s up</b><small id="m1-fr2">Team Dawn</small></div><ul class="wu-list" id="wu-list"></ul></div>
       <button class="btn tap" id="b-morning">Play today’s games →</button>
     </div>
   </section>
@@ -524,6 +525,8 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
   <!-- M2 / M5 Today -->
   <section class="screen" id="today" aria-label="Today">
     <p class="greet" id="t-greet">Good morning, Celina</p>
+    <div class="card tup" id="t-up"><div class="wu-hd"><b id="m1-fr">Who’s up</b><small id="m1-fr2">Team Dawn</small></div>
+      <div class="tup-row" id="wu-list"></div><p class="tup-note" id="tup-note"></p></div>
     <h1>Today's five</h1>
     <div class="prog"><div class="dots" id="t-dots"></div><b id="t-count">0 of 5</b><span class="streak">6 day streak</span></div>
     <div class="list" id="t-list"></div>
@@ -834,7 +837,7 @@ function sleepNow(){
 $('b-sleep').onclick=sleepNow;
 /* Real time: if this page is left open on the lock screen, it rings at the alarm time */
 setInterval(()=>{ const d=new Date(); if(current==='m1'&&$('m1').dataset.state==='sleep'&&!sleepT&&d.getHours()*60+d.getMinutes()===ALARM&&d.getSeconds()<20) ring(); },10000);
-$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; whoIsUp(); $('m1').dataset.state='up'; statusBar();};
+$('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; whoIsUp(); $('m1').dataset.state='up'; show('today');};
 $('b-morning').onclick=()=>show('today');
 function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();show('m1');}
 
@@ -842,7 +845,7 @@ function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswe
 const ON=()=>GAMES.filter(g=>!g.off);
 const doneCount=()=>ON().filter(g=>S.done[g.id]).length;
 function renderToday(){
-  $('t-greet').textContent='Good morning, '+NAME;
+  $('t-greet').textContent=(S.alarmAt&&Date.now()-S.alarmAt<30*60000?'Rise and shine, ':'Good morning, ')+NAME; whoIsUp();
   const n=doneCount();
   $('t-dots').innerHTML=ON().map((g,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
   $('t-count').textContent=n+' of '+ON().length;
@@ -1225,13 +1228,14 @@ const isUp=m=>m.wake!=null&&m.wake<=nowMin();
 const upMates=()=>MATES.filter(isUp).sort((a,b)=>a.wake-b.wake).map(m=>({...m,n:F(m.n)}));
 function whoIsUp(){
   const up=upMates().sort((a,b)=>a.wake-b.wake), asleep=MATES.filter(m=>!isUp(m)).map(m=>({...m,n:F(m.n)}));
-  const row=(m,cls,sub,tag)=>`<li class="${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0])}</div><div><b>${esc(m.n)}</b><small>${sub}</small></div><span class="tag">${tag}</span></li>`;
-  const me=row({n:NAME,c:SWATCH[myColor]},'me','Just now','You');
+  const chip=(m,cls,sub)=>`<div class="chip ${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0])}<i></i></div><b>${esc(m.n)}</b><small>${sub}</small></div>`;
+  const me=chip({n:NAME,c:SWATCH[myColor]},'me',S.alarmAt?hm(nowMin()):'now');
   $('m1-fr').textContent='Who’s up';
-  $('m1-fr2').textContent=up.length?(up.length+1)+' of '+(MATES.length+1)+' in Team Dawn':'Team Dawn';
-  $('wu-list').innerHTML=(up.length?'':'<li class="first">☀ You’re the first one awake</li>')
-    +up.map(m=>row(m,'', 'Up at '+hm(m.wake)+(S.done.xw||!m.xw?'':' · crossword done'),'Up')).join('')+me
-    +asleep.map(m=>row(m,'asleep','Still asleep','zzz')).join('');
+  $('m1-fr2').textContent=(up.length+1)+' of '+(MATES.length+1)+' in Team Dawn';
+  $('wu-list').innerHTML=up.map(m=>chip(m,'',hm(m.wake))).join('')+me+asleep.map(m=>chip(m,'asleep','zzz')).join('');
+  const xw=up.filter(m=>m.xw).length;
+  $('tup-note').innerHTML=up.length?`<b>${esc(up[0].n)}</b> was first up at ${hm(up[0].wake)}. ${xw?xw+(xw===1?' has':' have')+' done the crossword.':'No crosswords yet.'}`
+    :`<span class="first">☀ You’re the first one awake</span>`;
 }
 const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
 function standings(){
