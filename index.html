@@ -38,12 +38,15 @@ body{margin:0;background:#1b1030;color:var(--ink);font:500 16px/1.35 "DM Sans",s
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(max(env(safe-area-inset-top),12px) + var(--sbh,0px)) 24px max(env(safe-area-inset-bottom),20px);
   opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .35s var(--ease),transform .35s var(--ease),visibility 0s .35s;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 .screen::-webkit-scrollbar{display:none}
+.screen>*{flex-shrink:0} /* scroll instead of squashing cards on short phones */
 @media(min-width:600px) and (min-height:760px){.screen{--sbh:42px}}
 .screen.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s var(--ease),transform .35s var(--ease)}
 @media (prefers-reduced-motion:reduce){.screen{transform:none!important}*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 h1,h2,h3,.num{font-family:var(--head);font-weight:800;margin:0;letter-spacing:-.02em;line-height:1.05}
 h1{font-size:34px}
 p{margin:0}
+input,textarea{-webkit-user-select:text;user-select:text}
+button:focus-visible,.key:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:left;text-decoration:none}
 .tap{transition:transform .12s ease-out,box-shadow .12s ease-out,filter .12s ease-out}
 .tap:active{transform:scale(.97);box-shadow:none!important;filter:brightness(.95)}
@@ -203,7 +206,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .chip{border:var(--bd);border-radius:12px;padding:8px 14px;font-weight:700;font-size:15px;background:#fff}
 .chip.on{background:var(--mint)}
 .chip.dash{border-style:dashed;background:transparent}
-.chip input{border:0;background:none;font:inherit;width:90px;outline:none}
+.chip input{border:0;background:none;font:inherit;font-size:16px;width:90px;outline:none}
 
 /* ---------- M6 Start your day ---------- */
 #m6{text-align:center}
@@ -366,7 +369,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 .schip.on{background:var(--ink);color:#fff}
 .schip.on::before{content:"✓ ";color:var(--sun)}
 .schip.add{border-style:dashed;border-color:var(--orange);color:var(--orange);background:transparent}
-.schip input{border:0;background:none;font:inherit;width:110px;outline:none}
+.schip input{border:0;background:none;font:inherit;font-size:16px;width:110px;outline:none}
 .pfp{display:flex;align-items:center;gap:14px;padding:14px 16px}
 .pfp .big{width:54px;height:54px;border-radius:27px;border:var(--bd);display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:22px;flex:none}
 .swatches{display:flex;gap:8px;margin-top:6px}.swatches button{width:26px;height:26px;border-radius:13px;border:var(--bd)}.swatches button.on{box-shadow:0 0 0 2.5px var(--card),0 0 0 4px var(--ink)}
@@ -501,7 +504,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
   <!-- M6 Start your day -->
   <section class="screen" id="m6" aria-label="Start your day">
     <h1>You’re up. Nice.</h1>
-    <p class="sub">You started with a puzzle, not a scroll.</p>
+    <p class="sub" id="m6-sub">You started with a puzzle, not a scroll.</p>
     <div class="card win" id="w-card">
       <div class="caps" style="position:relative;font-size:12px">Today's morning</div>
       <div class="stats"><div><span class="num" id="w-games">1</span><small id="w-gl">game</small></div><div><span class="num" id="w-fast">1:24</span><small>fastest</small></div><div><span class="num" id="w-streak">6</span><small>day streak</small></div></div>
@@ -724,7 +727,7 @@ let show=function(id){
   if(typeof musicFor==='function') musicFor(id);
 }
 const SCREEN_HOOKS={};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); show(b.dataset.back||'today');}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); bonusRound=false; show(b.dataset.back||'today');}});
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{
   const t=b.dataset.tab;
   if(t==='today'||t==='games') show('today');
@@ -812,7 +815,7 @@ function renderToday(){
 SCREEN_HOOKS.today=renderToday;
 $('t-list').addEventListener('click',e=>{
   const p=e.target.closest('[data-play]'), g=e.target.closest('[data-go]');
-  if(p){ const id=p.dataset.play; if(id==='xw'){ if(S.done.xw) toast('Already solved in '+fmt(S.times.xw)); else startXW(); } else startGame(id); }
+  if(p){ const id=p.dataset.play; if(id==='xw'){ if(S.done.xw) toast('Already solved in '+fmt(S.times.xw)); else startXW(); } else if(S.done[id]) toast(id==='bird'?'Already played: '+S.notes+(S.notes===1?' note':' notes'):'Already done in '+fmt(S.times[id])); else startGame(id); }
   else if(g){ const id=g.dataset.go; if($(id)) show(id); else toast('Coming next'); }
 });
 function startGame(id){ const fn=window['start_'+id]; if(fn) fn(); else toast('This game is coming next'); }
@@ -835,9 +838,11 @@ let PUZ=PUZZLES[dayNum()%PUZZLES.length];
 let HINTS=true; // show right and wrong letters as you type
 let X;
 function startXW(){
-  PUZ=PUZZLES[dayNum()%PUZZLES.length];
+  const P=PUZZLES[dayNum()%PUZZLES.length];
+  if(X&&!X.solved&&X.puz===P){ stopTimers(); timers.push(setInterval(()=>$('x-timer').textContent=fmt((Date.now()-X.t0)/1000),250)); renderXW(); show('m3'); return; } // pick up where you left off
+  PUZ=P;
   const g=PUZ.grid, open=(r,c)=>r>=0&&r<5&&c>=0&&c<5&&g[r][c]!=='#';
-  X={letters:Array(25).fill(''),entries:{},cur:0,dir:'A',t0:Date.now(),solved:false};
+  X={puz:PUZ,letters:Array(25).fill(''),entries:{},cur:0,dir:'A',t0:Date.now(),solved:false};
   let n=0;const nums={};
   for(let r=0;r<5;r++)for(let c=0;c<5;c++){ if(!open(r,c))continue;
     const a=!open(r,c-1)&&open(r,c+1), d=!open(r-1,c)&&open(r+1,c);
@@ -934,15 +939,15 @@ document.addEventListener('keydown',e=>{
 (function star(){const pts=[];for(let i=0;i<24;i++){const r=i%2?78:96,a=Math.PI*2*i/24-Math.PI/2;pts.push((100+r*Math.cos(a)).toFixed(1)+','+(100+r*Math.sin(a)).toFixed(1));}$('c-star').setAttribute('points',pts.join(' '));})();
 const FEELINGS=['Calm','Tired','Excited','Anxious'];
 function renderChips(){
-  $('c-chips').innerHTML=FEELINGS.map(f=>`<button class="chip tap ${S.feeling===f?'on':''}" data-f="${f}">${f}</button>`).join('')+
+  $('c-chips').innerHTML=FEELINGS.map(f=>`<button class="chip tap ${S.feeling===f?'on':''}" data-f="${f}" aria-pressed="${S.feeling===f}">${f}</button>`).join('')+
     (FEELINGS.includes(S.feeling)||!S.feeling?`<button class="chip dash tap" id="c-custom">+ Custom</button>`:`<button class="chip on tap" data-f="${S.feeling}">${S.feeling}</button>`);
 }
 $('c-chips').addEventListener('click',e=>{
   const c=e.target.closest('[data-f]');
   if(c){S.feeling=S.feeling===c.dataset.f?null:c.dataset.f;renderChips();return;}
   const cu=e.target.closest('#c-custom');
-  if(cu&&!cu.querySelector('input')){cu.innerHTML='<input maxlength="14" placeholder="Type it" aria-label="Custom feeling">';const inp=cu.querySelector('input');inp.focus();
-    const done=()=>{const v=inp.value.replace(/[<>&"']/g,'').trim();if(v)S.feeling=v.charAt(0).toUpperCase()+v.slice(1);renderChips();};
+  if(cu&&!cu.querySelector('input')){const sp=document.createElement('span');sp.className='chip dash';sp.innerHTML='<input maxlength="14" placeholder="Type it" aria-label="Custom feeling">';cu.replaceWith(sp);const inp=sp.querySelector('input');inp.focus();
+    let fin=false;const done=()=>{if(fin)return;fin=true;const v=inp.value.replace(/[<>&"']/g,'').trim();if(v)S.feeling=v.charAt(0).toUpperCase()+v.slice(1);renderChips();save();};
     inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); inp.addEventListener('blur',done);}
 });
 let afterSolved='today';
@@ -975,17 +980,17 @@ function confetti(from){
 /* ---------- M6 Start your day ---------- */
 const HABITS=['Drink a glass of water','Open the curtains','Stretch for one minute'];
 function renderHabits(){
-  $('w-habits').innerHTML=HABITS.map((h,i)=>`<button class="habit ${S.habits[i]?'on':''}" data-h="${i}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${h}</button>`).join('');
+  $('w-habits').innerHTML=HABITS.map((h,i)=>`<button class="habit ${S.habits[i]?'on':''}" data-h="${i}" aria-pressed="${!!S.habits[i]}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${h}</button>`).join('');
 }
-$('w-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(!h)return;const i=+h.dataset.h;S.habits[i]=!S.habits[i];h.classList.toggle('on',S.habits[i]);});
+$('w-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(!h)return;const i=+h.dataset.h;S.habits[i]=!S.habits[i];h.classList.toggle('on',S.habits[i]);h.setAttribute('aria-pressed',S.habits[i]);});
 function countUp(el,to,fmtFn=String,ms=500){ if(reduce){el.textContent=fmtFn(to);return;} const t0=performance.now();
   (function f(t){const p=Math.min(1,(t-t0)/ms);el.textContent=fmtFn(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(f);})(t0);}
 SCREEN_HOOKS.m6=()=>{
-  const n=doneCount(), ts=Object.values(S.times), fast=ts.length?Math.min(...S.times.xw?[S.times.xw]:ts):0;
+  const n=doneCount(), ts=Object.values(S.times), fast=ts.length?Math.min(...ts):0;
   $('w-gl').textContent=n===1?'game':'games';
   countUp($('w-games'),n); countUp($('w-streak'),6);
   if(fast) countUp($('w-fast'),fast,fmt); else $('w-fast').textContent='–';
-  anim($('w-card'),'go'); renderHabits(); renderPlan();
+  anim($('w-card'),'go'); renderHabits(); renderPlan(); $('m6-sub').textContent=n?'You started with a puzzle, not a scroll.':'No games today, and that’s fine.'; $('w-habits').parentElement.hidden=!HABITS.length;
 };
 $('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(()=>{toSleep();save();},900);};
 
@@ -1209,7 +1214,7 @@ let ALARM=7*60; const DAYS=['M','T','W','T','F','S','S']; let dayOn=[1,1,1,1,1,0
 const hm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
 function renderP1(){
   $('p-time').textContent=hm(ALARM);
-  $('p-days').innerHTML=DAYS.map((d,i)=>`<button class="tap${dayOn[i]?' on':''}" data-d="${i}" aria-pressed="${!!dayOn[i]}">${d}</button>`).join('');
+  $('p-days').innerHTML=DAYS.map((d,i)=>`<button class="tap${dayOn[i]?' on':''}" data-d="${i}" aria-pressed="${!!dayOn[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${d}</button>`).join('');
   const wk=dayOn.slice(0,5).every(Boolean), we=dayOn.slice(5).some(Boolean);
   $('p-daynote').textContent=wk&&!we?'Weekdays. Weekends off, so lie-ins stay lie-ins.':dayOn.every(Boolean)?'Every day. Brave.':dayOn.some(Boolean)?dayOn.filter(Boolean).length+' days a week.':'No alarm days set.';
 }
@@ -1227,7 +1232,7 @@ function syncAlarm(){ if(typeof renderNudge==='function') renderNudge(); if(!arm
 /* ---------- Setup S1-S3 ---------- */
 let fromSettings=false;
 const APPS=['Instagram','TikTok','X','YouTube','News']; let appsOn=new Set(['Instagram']);
-function renderS1(){ $('s1-time').textContent=hm(ALARM); $('s1-apps').innerHTML=APPS.map(a=>`<button class="schip tap${appsOn.has(a)?' on':''}" data-a="${a}">${a}</button>`).join(''); }
+function renderS1(){ $('s1-time').textContent=hm(ALARM); $('s1-apps').innerHTML=APPS.map(a=>`<button class="schip tap${appsOn.has(a)?' on':''}" data-a="${a}" aria-pressed="${appsOn.has(a)}">${a}</button>`).join(''); }
 SCREEN_HOOKS.s1=renderS1;
 $('s1-apps').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;appsOn.has(b.dataset.a)?appsOn.delete(b.dataset.a):appsOn.add(b.dataset.a);renderS1();});
 $('s1-m').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderS1();syncAlarm();}; $('s1-p').onclick=()=>{ALARM=(ALARM+5)%1440;renderS1();syncAlarm();};
@@ -1241,16 +1246,16 @@ function renderS2(){
   $('s2-sw').innerHTML=SWATCH.map((c,i)=>`<button class="${i===myColor?'on':''}" style="background:${c}" data-c="${i}" aria-label="Colour ${i+1}"></button>`).join('');
   $('s2-games').innerHTML=GAMES.map(g=>`<div class="grow${g.off?' off':''}"><span class="sq" style="background:${g.color}">${g.n}</span><div class="t"><b>${g.name}</b>${g.id==='xw'?'<small>Always on</small>':''}</div>
     <button class="toggle${g.off?'':' on'}${g.id==='xw'?' lock':''}" data-g="${g.id}" role="switch" aria-checked="${!g.off}" aria-label="${g.name}"></button></div>`).join('')+
-    `<div class="grow"><div class="t"><b>Morning music</b><small>Soft ambient sounds while you play</small></div><button class="toggle${$('p-music').classList.contains('on')?' on':''}" id="s2-music" role="switch" aria-label="Morning music"></button></div>`;
-  $('s2-habits').innerHTML=HAB_ALL.map(h=>`<button class="schip tap${habOn.has(h)?' on':''}" data-h="${h}">${h}</button>`).join('')+`<button class="schip add tap" id="s2-add">+ Add your own</button>`;
+    `<div class="grow"><div class="t"><b>Morning music</b><small>Soft ambient sounds while you play</small></div><button class="toggle${$('p-music').classList.contains('on')?' on':''}" id="s2-music" role="switch" aria-checked="${$('p-music').classList.contains('on')}" aria-label="Morning music"></button></div>`;
+  $('s2-habits').innerHTML=HAB_ALL.map(h=>`<button class="schip tap${habOn.has(h)?' on':''}" data-h="${h}" aria-pressed="${habOn.has(h)}">${h}</button>`).join('')+`<button class="schip add tap" id="s2-add">+ Add your own</button>`;
 }
 SCREEN_HOOKS.s2=renderS2;
 $('s2-sw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;myColor=+b.dataset.c;renderS2();});
 $('s2-games').addEventListener('click',e=>{const t=e.target.closest('[data-g]'); if(t){const g=GAMES.find(x=>x.id===t.dataset.g); g.off=!g.off; renderS2(); return;}
   if(e.target.closest('#s2-music')) $('p-music').click(), renderS2(); });
 $('s2-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]'); if(h){habOn.has(h.dataset.h)?habOn.delete(h.dataset.h):habOn.add(h.dataset.h);renderS2();return;}
-  const a=e.target.closest('#s2-add'); if(a&&!a.querySelector('input')){a.innerHTML='<input maxlength="18" placeholder="e.g. Feed the cat" aria-label="New habit">';const i=a.querySelector('input');i.focus();
-    const done=()=>{const v=i.value.replace(/[<>&"']/g,'').trim(); if(v&&!HAB_ALL.includes(v)){HAB_ALL.push(v);habOn.add(v);} renderS2();};
+  const a=e.target.closest('#s2-add'); if(a){const sp=document.createElement('span');sp.className='schip add';sp.innerHTML='<input maxlength="18" placeholder="e.g. Feed the cat" aria-label="New habit">';a.replaceWith(sp);const i=sp.querySelector('input');i.focus();
+    let fin=false;const done=()=>{if(fin)return;fin=true;const v=i.value.replace(/[<>&"']/g,'').trim(); if(v&&!HAB_ALL.includes(v)){HAB_ALL.push(v);habOn.add(v);} renderS2();};
     i.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done();}); i.addEventListener('blur',done);} });
 $('s2-go').onclick=()=>{ applyHabits(); if(fromSettings){fromSettings=false;show('p1');} else show('s3'); };
 function applyHabits(){ HABITS.length=0; HAB_ALL.filter(h=>habOn.has(h)).forEach(h=>HABITS.push(HAB_LONG[h]||h)); S.habits=HABITS.map(()=>false); }
@@ -1263,7 +1268,7 @@ function renderS3(newOne){
 SCREEN_HOOKS.s3=()=>renderS3();
 $('s3-form').onsubmit=e=>{e.preventDefault(); const v=$('s3-in').value.replace(/[<>&"']/g,'').trim(); if(!v)return; MEMBERS.push({n:v,c:SWATCH[MEMBERS.length%5],st:'Invite sent'}); $('s3-in').value=''; renderS3(MEMBERS.length-1); };
 $('s3-share').onclick=async()=>{ try{ await navigator.clipboard.writeText('Join my Daybreak team with code DAWN-42'); toast('Invite copied'); }catch(e){ toast('Code: DAWN-42'); } };
-$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} try{localStorage.setItem('daybreak-setup','1');}catch(e){} toSleep(); };
+$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} try{localStorage.setItem('daybreak-setup','1');}catch(e){} if(location.hash==='#setup') history.replaceState(null,'',location.pathname+location.search); toSleep(); };
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
 
@@ -1320,9 +1325,9 @@ $('e1-save').onclick=()=>{ stopListening(); TONIGHT=typed?($('e1-text').value.sp
 function wakePlan(){ if(TONIGHT.length){ PLAN=TONIGHT; TONIGHT=[]; planDone=PLAN.map(()=>false); } }
 function renderPlan(){
   const el=$('w-plan'); if(!el) return; el.hidden=!PLAN.length;
-  el.innerHTML=`<div class="caps mute" style="font-size:12px">Last night you said you want to</div>${PLAN.map((g,i)=>`<button class="habit ${planDone[i]?'on':''}" data-p="${i}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${g}</button>`).join('')}`;
+  el.innerHTML=`<div class="caps mute" style="font-size:12px">Last night you said you want to</div>${PLAN.map((g,i)=>`<button class="habit ${planDone[i]?'on':''}" data-p="${i}" aria-pressed="${!!planDone[i]}"><span class="bx"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#24123a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>${g}</button>`).join('')}`;
 }
-$('w-plan').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;planDone[i]=!planDone[i];b.classList.toggle('on',planDone[i]);});
+$('w-plan').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const i=+b.dataset.p;planDone[i]=!planDone[i];b.classList.toggle('on',planDone[i]);b.setAttribute('aria-pressed',planDone[i]);});
 $('m1-nudge').onclick=()=>show('e1');
 /* settings row */
 function renderBedRow(){ $('p-bed-t').textContent=BED_ON?`Nudge at ${hm(nudgeAt())} to get 8 hours before your ${hm(ALARM)} alarm`:'Off'; $('p-bed').classList.toggle('on',BED_ON); $('p-bed').setAttribute('aria-checked',BED_ON); }

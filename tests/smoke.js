@@ -26,6 +26,12 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 });
     await page.click('#b-stop'); await page.click('#b-morning'); await on('today');
   });
+  await step('crossword keeps your letters if you step out', async () => {
+    await page.click('[data-play=xw]'); await page.click('.key[data-k=Q]');
+    await page.click('#m3 [data-back]'); await on('today'); await page.click('[data-play=xw]');
+    const kept = await page.evaluate(() => X.letters.includes('Q')); if (!kept) throw new Error('crossword progress lost');
+    await page.click('#m3 [data-back]');
+  });
   for (const k of [0, 1, 2]) await step('crossword ' + (k + 1) + ' typed in full', async () => {
     await page.evaluate(k => { dayNum = () => k; S.done.xw = false; show('today'); }, k);
     await page.click('[data-play=xw]');
@@ -54,6 +60,12 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const t = async v => { const i = await page.evaluate(v => QM.tiles.findIndex(t => !t.used && t.v === v), v); await page.click(`[data-t="${i}"]`); };
     await t(7); await page.click('[data-op="×"]'); await t(2); await t(25); await page.click('[data-op="×"]'); await t(9); await t(225); await page.click('[data-op="−"]'); await t(14);
     await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); await on('g5');
+  });
+  await step('a finished game is not replayed', async () => {
+    await page.click('#b-backgames').catch(()=>{}); await page.evaluate(() => show('today'));
+    const before = await page.evaluate(() => S.times.sort); await page.click('[data-play=sort]'); await on('today');
+    if (await page.evaluate(() => S.times.sort) !== before) throw new Error('time overwritten');
+    await page.evaluate(() => show('g5'));
   });
   await step('leaderboard and settings', async () => {
     await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-seg=bygame]');
