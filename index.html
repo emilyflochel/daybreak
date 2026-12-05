@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1645">
+<title>Daybreak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, calm, a friend who gets you out of bed. Short lines, no lectures.
+IDEA: the sky at dawn. Each screen is a little further into sunrise, from night ink to daylight.
+PICTURE: a sun rising over a horizon on the alarm screen; the crossword grid is the hero while you play.
+COLOUR and TYPE: night ink #1d1645, coral #ff6b4a, sun gold #ffc24b, daylight #fff6ec. Instrument Serif for greetings, Manrope for UI.
+LAYOUT: one phone-sized column, full screen on a phone, a framed phone on a laptop.
+*/
+:root{color-scheme:light dark;
+  --night:#1d1645;--dusk:#3b2a6b;--coral:#ff6b4a;--sun:#ffc24b;--day:#fff6ec;
+  --bg:light-dark(#fff6ec,#16112f);--ink:light-dark(#1d1645,#fff3e6);--soft:light-dark(#6d6488,#b8aed6);
+  --cell:light-dark(#ffffff,#241d4d);--line:light-dark(#1d1645,#0c0820);--hi:light-dark(#ffe3a3,#5a4a12);--hi2:light-dark(#ffd0c2,#6b2f26);
+  --key:light-dark(#ffffff,#2a2257);--keybg:light-dark(#f3e6d8,#120d29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#0f0b26;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden;
+  display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+.phone{position:relative;width:100%;height:100dvh;max-width:430px;overflow:hidden;background:var(--bg)}
+@media(min-width:600px) and (min-height:700px){.phone{height:min(880px,94dvh);border-radius:44px;box-shadow:0 0 0 10px #000,0 30px 80px rgba(0,0,0,.6)}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .45s ease;
+  padding:max(env(safe-area-inset-top),18px) 22px max(env(safe-area-inset-bottom),18px)}
+.screen.on{opacity:1;pointer-events:auto}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.btn{min-height:54px;border-radius:999px;padding:0 26px;font-weight:800;font-size:17px;background:var(--coral);color:#fff;width:100%;
+  box-shadow:0 8px 24px rgba(255,107,74,.35)}
+.btn.ghost{background:transparent;color:inherit;box-shadow:none;border:2px solid currentColor;opacity:.85}
+.btn:focus-visible,.key:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.small{font-size:13px;color:var(--soft)}
+/* 1. alarm + good morning */
+#s-morning{background:linear-gradient(180deg,#1d1645 0%,#3b2a6b 38%,#c2577a 66%,#ff8a5c 84%,#ffc24b 100%);color:#fff;text-align:center}
+#s-morning .clock{font-size:clamp(64px,22vw,92px);font-weight:300;letter-spacing:-2px;margin-top:6vh;font-variant-numeric:tabular-nums}
+#s-morning .date{opacity:.8;font-weight:600}
+.sky{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none}
+.sun{transform:translateY(60px);transition:transform 2.2s cubic-bezier(.2,.8,.2,1)}
+#s-morning.up .sun{transform:translateY(0)}
+.ring{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4vh}
+.bell{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;animation:shake .5s infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.greet{display:none;margin-top:3vh}
+#s-morning.up .ring{display:none}#s-morning.up .greet{display:block}
+.greet h1{font-size:clamp(46px,15vw,64px)}
+.greet p{max-width:300px;margin:12px auto 0;opacity:.92}
+.bottom{margin-top:auto;position:relative;z-index:2;display:grid;gap:10px}
+/* 2. crossword */
+#s-play{padding-left:14px;padding-right:14px;padding-bottom:0}
+.top{display:flex;align-items:center;gap:10px;padding:0 6px 10px}
+.logo{font-family:"Instrument Serif",serif;font-size:26px;line-height:1;flex:1}
+.logo i{color:var(--coral)}
+.timer{font-weight:800;font-variant-numeric:tabular-nums;font-size:17px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;background:var(--keybg);font-weight:700;font-size:14px}
+.lock{display:flex;align-items:center;gap:8px;margin:0 6px 12px;padding:10px 14px;border-radius:14px;background:var(--keybg);font-size:14px;font-weight:600}
+.lock b{color:var(--coral)}
+.gridwrap{flex:1;display:grid;place-items:center;min-height:0}
+.gridwrap>div{width:100%;display:flex;flex-direction:column;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;width:min(100%,calc(100dvh - 430px),380px);aspect-ratio:1;border:3px solid var(--line);background:var(--line);border-radius:6px;overflow:hidden}
+.c{position:relative;background:var(--cell);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:clamp(22px,8vw,34px);text-transform:uppercase;cursor:pointer}
+.c.blk{background:var(--line);cursor:default}
+.c .n{position:absolute;top:2px;left:4px;font-size:11px;font-weight:700;color:var(--soft)}
+.c.word{background:var(--hi)}.c.cur{background:var(--sun);color:#1d1645}
+.c.bad{color:#d92d20}.c.good{background:#bfe8c9;color:#14532d;transition:background .3s}
+.c.pers::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--coral)}
+@media(max-height:720px){.lock{display:none}.grid{width:min(100%,calc(100dvh - 370px),380px)}.key{height:44px}}
+.msg{min-height:22px;text-align:center;font-size:14px;font-weight:700;color:var(--coral);margin:6px 0 0}
+.cluebar{display:flex;align-items:center;gap:6px;margin:8px 0;padding:6px;border-radius:16px;background:var(--hi)}
+.cluebar.personal{background:var(--hi2)}
+.cluebar .arr{background:var(--key);width:44px;height:52px;border-radius:12px;font-size:22px;font-weight:800;flex:none}
+.clue{flex:1;padding:4px 2px;font-weight:600;font-size:15px;line-height:1.3;cursor:pointer}
+.clue small{display:block;font-size:12px;font-weight:800;color:var(--coral)}
+.kb{margin:0 -14px;padding:8px 4px max(env(safe-area-inset-bottom),10px);background:var(--keybg);display:grid;gap:7px}
+.kr{display:flex;gap:5px;justify-content:center}
+.key{flex:1;max-width:40px;height:50px;border-radius:8px;background:var(--key);font-weight:700;font-size:18px;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.key.wide{max-width:64px;flex:1.6;font-size:15px}
+/* 3. done */
+#s-done{background:linear-gradient(180deg,#ffc24b 0%,#ffdca0 35%,#fff6ec 70%);color:#1d1645;text-align:center}
+#s-done h1{font-size:clamp(42px,13vw,56px);margin-top:5vh}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:26px 0 18px}
+.stat{background:rgba(255,255,255,.7);border-radius:20px;padding:16px 8px}
+.stat b{display:block;font-size:clamp(30px,10vw,40px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.nudge{background:#1d1645;color:#fff;border-radius:22px;padding:18px;text-align:left}
+.nudge h2{font-size:30px;margin-bottom:4px}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#1d1645;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:9}
+.toast.on{opacity:1}
+/* 4. countdown */
+#s-lock{background:linear-gradient(180deg,#8fd3ff 0%,#cdeeff 45%,#fff6ec 100%);color:#1d1645;text-align:center}
+.ig{width:76px;height:76px;border-radius:22px;margin:5vh auto 14px;background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285aeb 90%);display:grid;place-items:center;position:relative}
+.ig .pad{position:absolute;right:-8px;bottom:-8px;width:32px;height:32px;border-radius:50%;background:#1d1645;display:grid;place-items:center}
+.count{font-size:clamp(64px,22vw,92px);font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0;cursor:pointer}
+.todo{list-style:none;padding:0;margin:22px 0;display:grid;gap:10px;text-align:left}
+.todo button{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border-radius:16px;background:rgba(255,255,255,.75);font-weight:700}
+.todo .tick{width:24px;height:24px;border-radius:50%;border:2px solid #1d1645;flex:none;display:grid;place-items:center;font-size:14px}
+.todo .done .tick{background:#1d1645;color:#fff}
+.todo .done span:last-child{text-decoration:line-through;opacity:.6}
+#s-lock.free .count,#s-lock.free .pad{display:none}
+.freebox{display:none}#s-lock.free .freebox{display:block}#s-lock.free .waitbox{display:none}
+/* demo panel */
+.demo{position:absolute;left:12px;right:12px;top:70px;z-index:20;background:#0f0b26;color:#fff;border-radius:18px;padding:14px;display:none;gap:8px;grid-template-columns:1fr 1fr;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.demo.on{display:grid}.demo p{grid-column:1/-1;margin:0;font-size:13px;opacity:.7}
+.demo button{min-height:44px;border-radius:12px;background:#2a2257;font-weight:700;font-size:14px}
+@media(prefers-reduced-motion:reduce){.sun,.screen{transition:none}.bell{animation:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- 1. Alarm and good morning -->
+  <section class="screen on" id="s-morning">
+    <div class="clock" id="clock">07:00</div>
+    <div class="date" id="date"></div>
+    <div class="ring">
+      <div class="bell" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
+      <div style="font-weight:700">Alarm</div>
+    </div>
+    <div class="greet">
+      <h1>Good morning</h1>
+      <p>Your feed can wait. Today's mini crossword is ready, and it takes about two minutes.</p>
+    </div>
+    <svg class="sky" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffc24b" stop-opacity="0"/></radialGradient></defs>
+      <g class="sun"><circle cx="200" cy="215" r="120" fill="url(#glow)"/><circle cx="200" cy="215" r="58" fill="#ffd66b"/><circle cx="200" cy="215" r="58" fill="none" stroke="#fff6c8" stroke-width="3" opacity=".7"/></g>
+      <path d="M0 235 Q100 205 200 228 T400 222 V300 H0Z" fill="#2b1f55" opacity=".55"/>
+      <path d="M0 258 Q120 236 230 255 T400 250 V300 H0Z" fill="#1d1645"/>
+    </svg>
+    <div class="bottom">
+      <button class="btn" id="b-stop">Stop alarm</button>
+      <button class="btn ghost" id="b-start" hidden>Start today's mini</button>
+      <div class="small" style="color:#fff;opacity:.75" id="morning-note">Demo: this screen shows instead of your home screen.</div>
+    </div>
+  </section>
+
+  <!-- 2. Crossword -->
+  <section class="screen" id="s-play">
+    <div class="top">
+      <div class="logo" id="logo">Day<i>break</i></div>
+      <span class="timer" id="timer">0:00</span>
+      <button class="chip" id="b-check">Check</button>
+    </div>
+    <div class="lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Instagram is locked until you finish. <b id="pz-name"></b></span></div>
+    <div class="gridwrap"><div><div class="grid" id="grid" role="grid" aria-label="Mini crossword"></div><p class="msg" id="msg" aria-live="polite"></p></div></div>
+    <div class="cluebar" id="cluebar">
+      <button class="arr" id="b-prev" aria-label="Previous clue">&#8249;</button>
+      <div class="clue" id="clue"></div>
+      <button class="arr" id="b-next" aria-label="Next clue">&#8250;</button>
+    </div>
+    <div class="kb" id="kb"></div>
+  </section>
+
+  <!-- 3. Done -->
+  <section class="screen" id="s-done">
+    <h1>You beat<br>the feed.</h1>
+    <div class="stats">
+      <div class="stat"><b id="d-time">0:00</b>time taken</div>
+      <div class="stat"><b id="d-streak">7</b>day streak</div>
+    </div>
+    <div class="nudge">
+      <h2>Now get up.</h2>
+      <div style="opacity:.85">Feet on the floor before the phone goes back in your hand. Your feed unlocks after your first 10 minutes.</div>
+    </div>
+    <div class="bottom">
+      <button class="btn" id="b-up">I'm up</button>
+      <button class="btn ghost" id="b-share">Share my morning</button>
+    </div>
+  </section>
+
+  <!-- 4. Feed unlock countdown -->
+  <section class="screen" id="s-lock">
+    <div class="ig" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="#fff"/></svg>
+      <div class="pad"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    </div>
+    <div class="waitbox">
+      <div style="font-weight:700">Instagram unlocks in</div>
+      <div class="count" id="count" title="">6:42</div>
+      <div class="small" style="color:#4b4470">Use the time for your morning, not your feed.</div>
+    </div>
+    <div class="freebox">
+      <h1 style="font-size:clamp(40px,12vw,52px)">Your morning<br>is yours.</h1>
+      <p style="margin:10px 0 0">Instagram is unlocked. You won the first 10 minutes.</p>
+    </div>
+    <ul class="todo" id="todo"></ul>
+    <div class="bottom">
+      <button class="btn" id="b-open" hidden>Open Instagram</button>
+      <button class="btn ghost" id="b-restart">Back to tomorrow's alarm</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+  <div class="demo" id="demo">
+    <p>Demo controls (tap the Daybreak logo 3 times to open)</p>
+    <button data-d="solve">Solve puzzle</button>
+    <button data-d="skip">Skip countdown</button>
+    <button data-d="next">Next puzzle</button>
+    <button data-d="reset">Restart demo</button>
+    <button data-d="close" style="grid-column:1/-1;background:#ff6b4a">Close</button>
+  </div>
+</div>
+
+<script>
+{
+const PUZZLES = [
+ {"title":"Puzzle 1","grid":["CRISP","L#D#L","ARENA","S#A#Z","SALSA"],"personal":"A5",
+  "clues":{"a1":"Like fresh toast or a cold morning","a4":"Big venue for a concert or a match","a5":"From your calendar: ___ dancing at 7pm tonight",
+           "d1":"A lesson, or a group of students","d2":"Perfect, just as you'd wish","d3":"Open square in a town"}},
+ {"title":"Puzzle 2","grid":["VAPOR","I#A#A","SUSHI","I#T#S","THEME"],"personal":"A4",
+  "clues":{"a1":"Steam off your morning tea (US spelling)","a4":"From your calendar: lunch with Sam at the ___ bar, 1pm","a5":"Dress-up idea for a party",
+           "d1":"Pop over to see someone","d2":"Tooth___ (your next stop)","d3":"Lift, as in ___ yourself out of bed"}},
+ {"title":"Puzzle 3","grid":["PIZZA","A#E#G","TABLE","C#R#N","HEART"],"personal":"A1",
+  "clues":{"a1":"From your calendar: Friday ___ night with your flatmates","a4":"Where breakfast is served","a5":"Organ that pumps blood",
+           "d1":"Garden plot, or a fix for a hole in your jeans","d2":"Striped animal, or a UK road crossing","d3":"Secret ___ (a spy)"}}
+];//END
+const UNLOCK_MIN = 10, BASE_STREAK = 6;
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const fmt = s => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const dayIndex = () => { const d=new Date(); return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5); };
+
+let pi = ((dayIndex()%3)+3)%3, P, cells, entries, letters, dir='A', cur=0, t0=0, tick=null, solvedSecs=0, alarmAt=0, unlockAt=0, cdTick=null, solved=false;
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>el.classList.remove('on'),2200); }
+
+/* Screen 1 */
+function nowClock(){ const d=new Date(); $('clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}); }
+nowClock(); setInterval(nowClock, 15000);
+$('b-stop').onclick = () => { alarmAt=Date.now(); unlockAt=alarmAt+UNLOCK_MIN*60000; $('s-morning').classList.add('up'); $('b-stop').hidden=true; $('b-start').hidden=false;
+  $('b-start').classList.remove('ghost'); $('morning-note').textContent='Your feeds stay locked for the next '+UNLOCK_MIN+' minutes.'; };
+$('b-start').onclick = () => { loadPuzzle(pi); show('s-play'); };
+
+/* Screen 2: crossword */
+function loadPuzzle(i){
+  P=PUZZLES[i]; solved=false; letters=Array(25).fill(''); entries={}; cells=[];
+  const g=P.grid, open=(r,c)=>r>=0&&r<5&&c>=0&&c<5&&g[r][c]!=='#'; let n=0; const nums={};
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){ if(!open(r,c))continue;
+    const a=!open(r,c-1)&&open(r,c+1), d=!open(r-1,c)&&open(r+1,c);
+    if(a||d){ n++; nums[r*5+c]=n;
+      if(a){const k='A'+n, idx=[]; for(let cc=c;open(r,cc);cc++)idx.push(r*5+cc); entries[k]={k,idx,clue:P.clues['a'+n]};}
+      if(d){const k='D'+n, idx=[]; for(let rr=r;open(rr,c);rr++)idx.push(rr*5+c); entries[k]={k,idx,clue:P.clues['d'+n]};} } }
+  const pers=new Set(entries[P.personal].idx);
+  $('grid').innerHTML=g.join('').split('').map((ch,i)=>ch==='#'?'<div class="c blk" aria-hidden="true"></div>'
+    :`<div class="c${pers.has(i)?' pers':''}" data-i="${i}" role="gridcell">${nums[i]?`<span class="n">${nums[i]}</span>`:''}<span class="l"></span></div>`).join('');
+  cells=[...$('grid').children];
+  $('pz-name').textContent=P.title; $('msg').textContent='';
+  dir='A'; cur=entries[Object.keys(entries).find(k=>k[0]==='A')].idx[0];
+  clearInterval(tick); t0=Date.now(); $('timer').textContent='0:00'; tick=setInterval(()=>$('timer').textContent=fmt((Date.now()-t0)/1000),500);
+  render();
+}
+const entryAt=(i,d)=>Object.values(entries).find(e=>e.k[0]===d&&e.idx.includes(i));
+const order=()=>Object.keys(entries).sort((a,b)=>(a[0]===b[0]?parseInt(a.slice(1))-parseInt(b.slice(1)):a[0]==='A'?-1:1));
+function curEntry(){ return entryAt(cur,dir)||(dir=dir==='A'?'D':'A',entryAt(cur,dir)); }
+function render(){
+  const e=curEntry();
+  cells.forEach((el,i)=>{ if(el.classList.contains('blk'))return; el.querySelector('.l').textContent=letters[i];
+    el.classList.toggle('word',e.idx.includes(i)); el.classList.toggle('cur',i===cur); });
+  const pers=e.k===P.personal;
+  $('cluebar').classList.toggle('personal',pers);
+  $('clue').innerHTML=`<small>${e.k.slice(1)} ${e.k[0]==='A'?'Across':'Down'}${pers?' · Personal clue':''}</small>`;
+  $('clue').append(document.createTextNode(e.clue));
+}
+function select(i){ if(i===cur){ const o=dir==='A'?'D':'A'; if(entryAt(i,o))dir=o; } else { cur=i; if(!entryAt(i,dir))dir=dir==='A'?'D':'A'; } render(); }
+$('grid').onclick = ev => { const c=ev.target.closest('.c'); if(c&&!c.classList.contains('blk')&&!solved){ $('msg').textContent=''; select(+c.dataset.i); } };
+function jump(step){ const ks=order(), k=curEntry().k; let j=(ks.indexOf(k)+step+ks.length)%ks.length; const e=entries[ks[j]]; dir=ks[j][0];
+  cur=e.idx.find(i=>!letters[i])??e.idx[0]; render(); }
+$('b-prev').onclick=()=>jump(-1); $('b-next').onclick=()=>jump(1); $('clue').onclick=()=>select(cur);
+function type(ch){
+  if(solved)return; $('msg').textContent=''; cells.forEach(c=>c.classList.remove('bad'));
+  const e=curEntry(), p=e.idx.indexOf(cur);
+  if(ch==='DEL'){ if(!letters[cur]&&p>0)cur=e.idx[p-1]; letters[cur]=''; render(); return; }
+  letters[cur]=ch;
+  if(isFull()) return finishCheck();
+  const next=e.idx.slice(p+1).find(i=>!letters[i]);
+  if(next!==undefined)cur=next; else if(p<e.idx.length-1)cur=e.idx[p+1]; else jump(1);
+  render();
+}
+const isFull=()=>P.grid.join('').split('').every((ch,i)=>ch==='#'||letters[i]);
+function wrong(){ return P.grid.join('').split('').map((ch,i)=>ch!=='#'&&letters[i]&&letters[i]!==ch?i:-1).filter(i=>i>=0); }
+function finishCheck(){
+  render(); const w=wrong();
+  if(w.length){ $('msg').textContent='So close. Tap Check to see which letters are off.'; return; }
+  solved=true; clearInterval(tick); solvedSecs=Math.round((Date.now()-t0)/1000);
+  cells.forEach((c,i)=>{ if(!c.classList.contains('blk')){ c.classList.remove('cur','word'); setTimeout(()=>c.classList.add('good'),i*25); } });
+  $('msg').textContent='Solved!';
+  const today=String(dayIndex()); let streak=parseInt(store.get('db-streak')||BASE_STREAK);
+  if(store.get('db-last')!==today){ streak++; store.set('db-streak',streak); store.set('db-last',today); }
+  $('d-time').textContent=fmt(solvedSecs); $('d-streak').textContent=streak;
+  setTimeout(()=>show('s-done'),1300);
+}
+$('b-check').onclick=()=>{ if(solved)return; const w=wrong(); cells.forEach(c=>c.classList.remove('bad')); w.forEach(i=>cells[i].classList.add('bad'));
+  $('msg').textContent=w.length?w.length+(w.length>1?' letters':' letter')+' to fix':(isFull()?'':'All good so far'); };
+const rows=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+$('kb').innerHTML=rows.map((r,ri)=>'<div class="kr">'+r.split('').map(k=>`<button class="key" data-k="${k}">${k}</button>`).join('')+(ri===2?'<button class="key wide" data-k="DEL" aria-label="Delete">&#9003;</button>':'')+'</div>').join('');
+$('kb').onclick=ev=>{ const k=ev.target.closest('.key'); if(k)type(k.dataset.k); };
+document.addEventListener('keydown',ev=>{
+  if(!$('s-play').classList.contains('on')||ev.metaKey||ev.ctrlKey)return;
+  if(/^[a-z]$/i.test(ev.key)){ type(ev.key.toUpperCase()); ev.preventDefault(); }
+  else if(ev.key==='Backspace'){ type('DEL'); ev.preventDefault(); }
+  else if(ev.key==='Tab'||ev.key==='Enter'){ jump(ev.shiftKey?-1:1); ev.preventDefault(); }
+  else if(ev.key===' '){ select(cur); ev.preventDefault(); }
+  else if(ev.key.startsWith('Arrow')){ const d={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[ev.key];
+    const nd=d[0]?'D':'A'; if(dir!==nd&&entryAt(cur,nd)){dir=nd;render();return;}
+    let r=Math.floor(cur/5)+d[0], c=cur%5+d[1]; while(r>=0&&r<5&&c>=0&&c<5){ if(P.grid[r][c]!=='#'){cur=r*5+c;break;} r+=d[0]; c+=d[1]; } render(); ev.preventDefault(); }
+});
+
+/* Screen 3: done */
+$('b-share').onclick=async()=>{
+  const text=`I won my morning before my feed did. Daybreak mini in ${fmt(solvedSecs)}, ${$('d-streak').textContent} day streak.`;
+  try{ if(navigator.share){ await navigator.share({text}); return; } }catch(e){ if(e.name==='AbortError')return; }
+  try{ await navigator.clipboard.writeText(text); toast('Copied, paste it anywhere'); }catch(e){ toast(text); }
+};
+$('b-up').onclick=()=>{ startCountdown(); show('s-lock'); };
+
+/* Screen 4: countdown */
+const TODO=['Feet on the floor','Open the curtains','Drink a glass of water'];
+function startCountdown(){
+  if(!unlockAt)unlockAt=Date.now()+UNLOCK_MIN*60000;
+  $('s-lock').classList.remove('free'); $('b-open').hidden=true;
+  $('todo').innerHTML=TODO.map(t=>`<li><button><span class="tick"></span><span>${t}</span></button></li>`).join('');
+  clearInterval(cdTick); const f=()=>{ const s=Math.max(0,(unlockAt-Date.now())/1000); $('count').textContent=fmt(Math.ceil(s)); if(s<=0)unlock(); }; f(); cdTick=setInterval(f,250);
+}
+function unlock(){ clearInterval(cdTick); $('s-lock').classList.add('free'); $('b-open').hidden=false; }
+$('todo').onclick=ev=>{ const b=ev.target.closest('button'); if(b){ b.classList.toggle('done'); b.querySelector('.tick').textContent=b.classList.contains('done')?'✓':''; } };
+$('b-open').onclick=()=>toast('Demo: this would open Instagram');
+// Hidden demo skip: triple tap the countdown
+let taps=[]; $('count').onclick=()=>{ const n=Date.now(); taps=taps.filter(t=>n-t<700); taps.push(n); if(taps.length>=3){ taps=[]; unlock(); } };
+function reset(){ clearInterval(tick); clearInterval(cdTick); alarmAt=unlockAt=0; solved=false;
+  $('s-morning').classList.remove('up'); $('b-stop').hidden=false; $('b-start').hidden=true; $('morning-note').textContent='Demo: this screen shows instead of your home screen.'; show('s-morning'); }
+$('b-restart').onclick=()=>{ pi=(pi+1)%PUZZLES.length; reset(); };
+
+/* Hidden demo panel: triple tap the logo, or press ` on a keyboard */
+let lt=[]; $('logo').onclick=()=>{ const n=Date.now(); lt=lt.filter(t=>n-t<700); lt.push(n); if(lt.length>=3){ lt=[]; $('demo').classList.add('on'); } };
+document.addEventListener('keydown',ev=>{ if(ev.key==='`')$('demo').classList.toggle('on'); });
+$('demo').onclick=ev=>{ const d=ev.target.dataset.d; if(!d)return; $('demo').classList.remove('on');
+  if(d==='solve'){ if(!$('s-play').classList.contains('on')){ if(!alarmAt)$('b-stop').click(); loadPuzzle(pi); show('s-play'); } if(!solved){ letters=P.grid.join('').split('').map(c=>c==='#'?'':c); finishCheck(); } }
+  if(d==='skip'){ if(!$('s-lock').classList.contains('on')){ startCountdown(); show('s-lock'); } unlock(); }
+  if(d==='next'){ pi=(pi+1)%PUZZLES.length; if(!alarmAt)$('b-stop').click(); loadPuzzle(pi); show('s-play'); toast(PUZZLES[pi].title); }
+  if(d==='reset')reset();
+};
+}
+</script>
+</body>
+</html>
