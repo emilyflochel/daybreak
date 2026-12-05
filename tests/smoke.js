@@ -18,7 +18,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('today');
   });
   await step('opens straight into the app with who is up', async () => {
-    if(!(await page.textContent('#m1-fr2')).includes('in Team Dawn')) throw new Error('who is up missing');
+    if(!(await page.textContent('#up-count')).includes('in Team Dawn')) throw new Error('who is up missing');
   });
   await step('crossword keeps your letters if you step out', async () => {
     await page.click('[data-play=xw]'); await page.click('.key[data-k=Q]');
@@ -35,6 +35,13 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
   });
   await step('solved screen shows the game leaderboard', async () => {
     if (await page.isHidden('#c-lb')) throw new Error('game leaderboard missing'); await page.click('#b-backgames'); await on('today'); });
+  await step('Sunrise Sort moves a same-colour run together', async () => {
+    await page.click('[data-play=sort]');
+    await page.evaluate(() => { SO.j[6] = [2, 1, 1]; SO.j[7] = []; renderSort(); });
+    await page.click('[data-j="6"]'); await page.click('[data-j="7"]');
+    const r = await page.evaluate(() => [SO.j[6].join(), SO.j[7].join()]); if (r[0] !== '2' || r[1] !== '1,1') throw new Error('run did not move together: ' + r);
+    await page.click('#g1 [data-back]'); await on('today');
+  });
   await step('Sunrise Sort (shortcut)', async () => { await page.click('[data-play=sort]'); await page.keyboard.press('Backquote'); await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); });
   await step('Odd One Out played', async () => {
     await page.click('[data-play=odd]');
@@ -54,8 +61,9 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await step('Quick Maths played', async () => {
     await page.click('[data-play=maths]');
     const t = async v => { const i = await page.evaluate(v => QM.tiles.findIndex(t => !t.used && t.v === v), v); await page.click(`[data-t="${i}"]`); };
-    await t(7); await page.click('[data-op="×"]'); await t(2); await t(25); await page.click('[data-op="×"]'); await t(9); await t(225); await page.click('[data-op="−"]'); await t(14);
-    await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); await on('g5');
+    await t(25); await page.click('[data-op="×"]'); await t(9); await t(225); await page.click('[data-op="−"]'); await t(7);
+    await page.click('#g4-check'); await page.waitForTimeout(900); await on('m4');
+    if (!(await page.textContent('#c-lb')).includes('7 off')) throw new Error('maths should rank by distance from 211'); await page.click('#b-backgames'); await on('g5');
   });
   await step('a finished game is not replayed', async () => {
     await page.click('#b-backgames').catch(()=>{}); await page.evaluate(() => show('today'));
