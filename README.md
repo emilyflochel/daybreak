@@ -24,6 +24,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 - **Games**: Sunrise Sort (sort the colours into jars), Odd One Out (5 rounds, harder each time), Birdsong (repeat the song, up to 5 notes), Quick Maths (reach 211 from the tiles). Finishing all of them opens **All done** with a bonus puzzle.
 - **Word of the day** with pronunciation and yesterday's word quiz.
 - **Friends tab**: team leaderboard with moods and a nudge, plus best scores by game.
+- **Leaderboard (Friends tab)**: Today or This week. The week view ranks crossword points (5 for 1st each day down to 1 for playing) with a day-by-day strip; By game shows the week's bests.
 - **Me tab**: alarm time and days (feeds the alarm screen), morning music toggle, links back to games, habits and team.
 
 ## Stage shortcuts
@@ -36,8 +37,7 @@ All names, times and team data are made up for the demo.
 
 ## Evenings
 
-- **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours"). It shows on the night screen; switch it off in Settings.
-- **What do you want to achieve tomorrow?** Tap the nudge, tap the mic and just say it. It's split into a short list you can trim, then *Save and go to sleep*. The next morning it appears as a list under the weather on the check-in after the crossword ("Here's your day"), one point per thing, to tick off. If you skip the crossword it shows on *Start your day* instead. Voice uses the browser's speech recognition (Chrome, Edge, Safari); anywhere it isn't available or the mic is blocked, you type instead. The claude.ai artifact viewer blocks the microphone, so open `index.html` directly in Chrome or Safari to demo voice.
+- **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours. Alarm set for 7:00."). It shows on the lock screen; tapping it goes to sleep. Switch it off in Settings. (The spoken "what do you want to achieve tomorrow" list was removed on 5 Dec.)
 
 ## The puzzles
 
@@ -56,7 +56,7 @@ Settings has a *Crossword hints* switch. On, letters turn mint or shake as you t
 - **Real**: every game's rules and win check, your times, your rank against the teammates, settings, and saving in this browser (today's progress resets at midnight).
 - **Alarm**: tapping the lock-screen clock rings it 3 seconds later for the stage. Left open on the lock screen, the page also rings at the real alarm time and keeps the screen awake where the browser allows. A web page can't wake a locked phone, iPhones don't vibrate for web pages, and silent mode may mute it. If sound is blocked, a button asks you to tap to turn it on.
 - **Made up**: the teammates and their scores, weather, word of the day and streak.
-- **Morning music**: a soft pad generated in the browser while you play (not during Birdsong).
+- **Morning ambient**: a light plucked loop generated in the browser. Off until you tap the music button at the top of Today; it keeps playing while you play (not during Birdsong).
 
 ## Testing
 

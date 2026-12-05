@@ -17,9 +17,8 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await on('s1'); await page.fill('#s1-name', 'Test'); await page.click('#s1-go');
     await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('m1');
   });
-  await step('bedtime nudge and brain dump (typed)', async () => {
-    await page.click('#m1-nudge'); await on('e1'); await page.click('#e1-type');
-    await page.fill('#e1-text', 'Finish the pitch\nCall Mum'); await page.click('#e1-save'); await page.waitForTimeout(400); await on('m1');
+  await step('bedtime nudge goes to sleep', async () => {
+    await page.click('#m1-nudge'); await on('m1');
   });
   await step('alarm rings and stops', async () => {
     await page.waitForSelector('#m1[data-state=ring]', { timeout: 6000 }).catch(()=>{});
@@ -40,8 +39,8 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     for (let i = 0; i < 25; i++) { if (g[i] === '#') continue; await page.evaluate(i => { X.cur = i; }, i); await page.click(`.key[data-k=${g[i]}]`); }
     await page.waitForTimeout(1300); await on('m4');
   });
-  await step('check-in shows weather and last night\'s plan', async () => {
-    const t = await page.textContent('#w-plan'); if (!t.includes('Finish the pitch') || await page.isHidden('#w-plan')) throw new Error('plan missing under the weather'); await page.click('[data-f=Calm]'); await page.click('#b-backgames'); await on('today'); });
+  await step('check-in shows weather', async () => {
+    if (await page.isHidden('#m4 .weather')) throw new Error('weather missing'); await page.click('[data-f=Calm]'); await page.click('#b-backgames'); await on('today'); });
   await step('Sunrise Sort (shortcut)', async () => { await page.click('[data-play=sort]'); await page.keyboard.press('Backquote'); await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); });
   await step('Odd One Out played', async () => {
     await page.click('[data-play=odd]');
@@ -70,7 +69,7 @@ const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.evaluate(() => show('g5'));
   });
   await step('leaderboard and settings', async () => {
-    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-seg=bygame]');
+    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-per=week]'); if(!(await page.textContent('#lb-body')).includes('pts')) throw new Error('week board missing'); await page.click('[data-seg=bygame]'); await page.click('[data-per=today]');
     await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
   });
   await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
