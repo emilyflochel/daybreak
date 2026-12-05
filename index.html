@@ -85,6 +85,23 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 #m1[data-state=up] .p-up{display:block}
 #m1[data-state=up] .p-up{animation:appopen .45s var(--ease) both}
 @keyframes appopen{from{opacity:0;transform:scale(.88) translateY(-40px)}}
+/* In-app wake screen: just who's up, then the games. Deliberately not a lock/home screen. */
+#m1[data-state=up]{background:var(--bg);color:var(--ink)}
+#m1[data-state=up] .skyart,#m1[data-state=up] .ground,#m1[data-state=up] .night{display:none}
+#m1[data-state=up] .date{opacity:1;color:var(--mute);margin-top:18px}
+#m1 .hello{color:var(--ink)!important;font-size:38px!important;margin-top:4px}
+.upsub{font-size:15px;color:var(--mute);margin-top:8px}
+#m1[data-state=up] .m1-bottom{margin-top:18px;flex:1;grid-template-rows:1fr auto}
+.whoup{padding:16px;color:var(--ink);display:flex;flex-direction:column;gap:10px;overflow:auto}
+.wu-hd{display:flex;justify-content:space-between;align-items:baseline}.wu-hd b{font-size:17px}.wu-hd small{color:var(--mute);font-size:13px}
+.wu-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wu-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fff;border:var(--bd)}
+.wu-list li .av{width:34px;height:34px;border-radius:17px;font-size:14px}
+.wu-list li b{font-size:15px;display:block}.wu-list li small{font-size:13px;color:var(--mute)}
+.wu-list li .tag{margin-left:auto;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--mint);border:var(--bd)}
+.wu-list li.asleep{opacity:.5;background:transparent;border-style:dashed}.wu-list li.asleep .tag{background:transparent}
+.wu-list li.me{background:#fff3c4}
+.wu-list li.first{font-family:var(--head);font-weight:800;font-size:20px;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--sun);border:var(--bd)}
 /* iPhone lock screen */
 .lock{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;color:#fff;padding:calc(max(env(safe-area-inset-top),14px) + var(--sbh,0px) + 6px) 14px max(env(safe-area-inset-bottom),10px);
   font-family:-apple-system,"SF Pro Display","Inter",system-ui,sans-serif;background:linear-gradient(180deg,rgba(10,8,34,.25),rgba(10,8,34,0) 50%)}
@@ -119,8 +136,8 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 @media(min-width:600px) and (min-height:760px){.island{display:block}}
 #m1[data-state=up] .m1-bottom.p-up{display:grid}
 #m1 .m1-bottom.p-up{display:none}
-.p-up .hello,.p-up .friendcard,.p-up .btn{animation:rise .5s var(--ease) both}
-.p-up .friendcard{animation-delay:.5s}.p-up .btn{animation-delay:.65s}
+.p-up .hello,.p-up .whoup,.p-up .btn{animation:rise .5s var(--ease) both}
+.p-up .whoup{animation-delay:.25s}.p-up .btn{animation-delay:.4s}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 .alarmpill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px}
 .bell{display:inline-block;animation:shake .45s infinite}
@@ -471,7 +488,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
   <!-- M1: iPhone lock screen (sleep, ring) then the Daybreak app (up) -->
   <section class="screen on" id="m1" data-state="sleep" aria-label="Wake up">
     <div style="position:relative;z-index:2">
-      <div class="m1-part p-up"><div class="date" id="m1date">SAT 5 DEC</div><div class="clock" id="m1clock">7:00</div><div class="hello" id="m1hello">Rise and shine,<br>Celina.</div></div>
+      <div class="m1-part p-up"><div class="date" id="m1date">SAT 5 DEC</div><div class="hello" id="m1hello">Rise and shine,<br>Celina.</div><div class="upsub" id="m1sub">Alarm off at <span id="m1clock">7:00</span>. Here’s who’s up.</div></div>
     </div>
     <svg class="skyart" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g class="sun">
@@ -499,9 +516,8 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
       <div class="homebar"></div>
     </div>
     <div class="m1-bottom m1-part p-up">
-      <div class="card friendcard"><div class="avs"><div class="av" style="background:var(--violet)">E</div><div class="av" style="background:var(--mint)">J</div></div>
-        <div><b id="m1-fr">Emily and Jack are up</b><small id="m1-fr2">Emily did the crossword in 1:12</small></div></div>
-      <button class="btn tap" id="b-morning">Start my morning</button>
+      <div class="card whoup" id="whoup"><div class="wu-hd"><b id="m1-fr">Who’s up</b><small id="m1-fr2">Team Dawn</small></div><ul class="wu-list" id="wu-list"></ul></div>
+      <button class="btn tap" id="b-morning">Play today’s games →</button>
     </div>
   </section>
 
@@ -1208,12 +1224,14 @@ const nowMin=()=>ALARM+(S.alarmAt?Math.floor((Date.now()-S.alarmAt)/60000):0);
 const isUp=m=>m.wake!=null&&m.wake<=nowMin();
 const upMates=()=>MATES.filter(isUp).sort((a,b)=>a.wake-b.wake).map(m=>({...m,n:F(m.n)}));
 function whoIsUp(){
-  const up=upMates(), av=document.querySelector('#m1 .friendcard .avs');
-  if(!up.length){ av.innerHTML=`<div class="av" style="background:var(--sun)">☀</div>`; $('m1-fr').textContent='You’re the first one awake'; $('m1-fr2').textContent='Nobody in Team Dawn is up yet. Nice one.'; return; }
-  av.innerHTML=up.slice(0,3).map(m=>`<div class="av" style="background:${m.c}">${esc(m.n[0])}</div>`).join('');
-  const names=up.length===1?up[0].n:up.length===2?up[0].n+' and '+up[1].n:up[0].n+', '+up[1].n+' and '+(up.length-2)+' more';
-  $('m1-fr').textContent=names+(up.length===1?' is up':' are up');
-  $('m1-fr2').textContent=up[0].n+' opened Daybreak at '+hm(up[0].wake)+(up.length>1?', first in the team':'');
+  const up=upMates().sort((a,b)=>a.wake-b.wake), asleep=MATES.filter(m=>!isUp(m)).map(m=>({...m,n:F(m.n)}));
+  const row=(m,cls,sub,tag)=>`<li class="${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0])}</div><div><b>${esc(m.n)}</b><small>${sub}</small></div><span class="tag">${tag}</span></li>`;
+  const me=row({n:NAME,c:SWATCH[myColor]},'me','Just now','You');
+  $('m1-fr').textContent='Who’s up';
+  $('m1-fr2').textContent=up.length?(up.length+1)+' of '+(MATES.length+1)+' in Team Dawn':'Team Dawn';
+  $('wu-list').innerHTML=(up.length?'':'<li class="first">☀ You’re the first one awake</li>')
+    +up.map(m=>row(m,'', 'Up at '+hm(m.wake)+(S.done.xw||!m.xw?'':' · crossword done'),'Up')).join('')+me
+    +asleep.map(m=>row(m,'asleep','Still asleep','zzz')).join('');
 }
 const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
 function standings(){
