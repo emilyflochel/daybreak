@@ -98,6 +98,9 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
   font-size:14px;margin-top:18px;animation:rise .4s var(--ease) both}
 .lockbanner .ic{width:30px;height:30px;border-radius:8px;background:var(--orange);display:grid;place-items:center;font-family:var(--head);font-weight:800;flex:none}
 .sleepbtn{background:var(--ink);color:#fff}
+.realbtn{background:transparent;color:#fff;border-color:rgba(255,255,255,.7);box-shadow:none;min-height:48px;font-size:16px}
+.armed{text-align:center;font-size:14px;font-weight:600;background:rgba(36,18,58,.55);border-radius:14px;padding:10px 12px}
+.soundhint{margin-top:12px;background:var(--sun);color:var(--ink);border:var(--bd);border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px}
 
 /* ---------- M2 / M5 Today ---------- */
 #today{padding-bottom:0}
@@ -404,6 +407,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
       <div class="m1-part p-ring">
         <div class="alarmpill"><span class="bell">⏰</span> Daybreak alarm</div>
         <div class="lockbanner"><div class="ic">D</div><div><b>Good morning</b><br>Turn your alarm off in Daybreak.</div></div>
+        <button class="soundhint" id="soundhint" hidden>🔇 Sound is blocked. Tap here to turn it on.</button>
       </div>
       <div class="m1-part p-up"><div class="hello" id="m1hello">Rise and shine,<br>Celina.</div></div>
     </div>
@@ -418,8 +422,9 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
     <div class="ground"></div>
     <div class="night"></div>
     <div class="m1-bottom m1-part p-sleep">
-      <button class="btn sleepbtn tap" id="b-sleep">Go to sleep</button>
-      <p style="text-align:center;font-size:13px;opacity:.75">Demo: the alarm rings 3 seconds after you tap.</p>
+      <p id="armed-note" class="armed" hidden></p>
+      <button class="btn sleepbtn tap" id="b-sleep">Go to sleep (demo: rings in 3s)</button>
+      <button class="btn tap realbtn" id="b-real">Ring at 7:00 for real</button>
     </div>
     <div class="m1-bottom m1-part p-ring">
       <div class="stopwrap"><button class="stopbtn tap" id="b-stop"><div><span>Stop</span>alarm</div></button></div>
@@ -583,6 +588,11 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
       <button class="srow" data-goto="s2"><div class="t"><b>Habits</b><small id="p-habits">Water, curtains, stretch</small></div><span class="chev">›</span></button>
       <button class="srow" data-goto="s3"><div class="t"><b>Team</b><small>Team Dawn, 6 members</small></div><span class="chev">›</span></button>
     </div>
+    <p class="caps mute" style="margin-top:18px;font-size:12px">Demo</p>
+    <div class="card srows">
+      <button class="srow" id="p-reset"><div class="t"><b>Reset this morning</b><small>Clears today’s games and goes back to the alarm</small></div><span class="chev">›</span></button>
+      <button class="srow" id="p-full"><div class="t"><b>Start from setup</b><small>Forgets everything, like a new phone</small></div><span class="chev">›</span></button>
+    </div>
     <div style="height:100px;flex:none"></div>
   </section>
 
@@ -636,6 +646,7 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 <script>
 const $=id=>document.getElementById(id);
 let NAME='Celina';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const F=n=>(n==='Emily'&&NAME.toLowerCase()==='emily')?'Celina':n; // keep the friend list distinct from the player
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -691,21 +702,40 @@ function chime(){
       o.connect(g).connect(audio.destination);o.start(t+i*.16);o.stop(t+i*.16+1);});
   }catch(e){}
 }
+let armTimer=null, wakeLock=null;
+async function keepAwake(){ try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&(armTimer||$('m1').dataset.state==='ring')) keepAwake(); });
+function unlockAudio(){ try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume();
+  const b=audio.createBuffer(1,1,22050),src=audio.createBufferSource(); src.buffer=b; src.connect(audio.destination); src.start(0);}catch(e){} }
 function ring(){
-  $('m1').dataset.state='ring'; $('m1clock').textContent=hm(ALARM);
+  clearInterval(armTimer); armTimer=null; $('armed-note').hidden=true;
+  $('m1').dataset.state='ring'; $('m1clock').textContent=hm(ALARM); keepAwake();
   chime(); ringLoop=setInterval(chime,1500);
+  setTimeout(()=>{ $('soundhint').hidden=!!audio&&audio.state==='running'; },400);
   vib([400,200,400]); vibLoop=setInterval(()=>vib([400,200,400]),1500);
 }
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
-function stopRing(){clearInterval(ringLoop);clearInterval(vibLoop);vib(0);}
+function stopRing(){clearInterval(ringLoop);clearInterval(vibLoop);vib(0);clearInterval(armTimer);armTimer=null;try{wakeLock&&wakeLock.release();}catch(e){}wakeLock=null;}
+$('soundhint').onclick=()=>{ unlockAudio(); chime(); setTimeout(()=>$('soundhint').hidden=audio&&audio.state==='running',300); };
 $('b-sleep').onclick=()=>{
-  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}
+  unlockAudio(); clearInterval(armTimer); armTimer=null; $('armed-note').hidden=true; $('b-real').hidden=true;
   $('b-sleep').disabled=true; $('b-sleep').textContent='Sleeping…';
   setTimeout(ring,3000);
 };
+/* Real mode: rings at the set time while this page stays open (a web page can't wake a locked phone) */
+$('b-real').onclick=()=>{
+  if(armTimer){ clearInterval(armTimer); armTimer=null; $('armed-note').hidden=true; syncAlarm(); return; }
+  unlockAudio(); keepAwake();
+  const tick=()=>{ const d=new Date(), now=d.getHours()*60+d.getMinutes();
+    $('m1clock').textContent=hm(now);
+    const left=(ALARM-now+1440)%1440; if(left===0&&armTimer){ ring(); return; }
+    $('armed-note').textContent=`Rings at ${hm(ALARM)}, in ${left>=60?Math.floor(left/60)+'h ':''}${left%60}m. Keep this page open and your phone on charge.`; };
+  armTimer=setInterval(tick,1000); $('armed-note').hidden=false; tick();
+  $('b-real').textContent='Cancel the real alarm';
+};
 $('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; $('m1-fr').textContent=F('Emily')+' and Jack are up'; $('m1-fr2').textContent=F('Emily')+' did the crossword in 1:12'; document.querySelector('#m1 .friendcard .av').textContent=F('Emily')[0]; $('m1').dataset.state='up';};
 $('b-morning').onclick=()=>show('today');
-function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();$('b-sleep').disabled=false;$('b-sleep').textContent='Go to sleep';show('m1');}
+function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;$('m1').dataset.state='sleep';syncAlarm();$('b-sleep').disabled=false;$('b-sleep').textContent='Go to sleep (demo: rings in 3s)';$('b-real').hidden=false;show('m1');}
 
 /* ---------- Today (M2 / M5) ---------- */
 const ON=()=>GAMES.filter(g=>!g.off);
@@ -896,7 +926,7 @@ SCREEN_HOOKS.m6=()=>{
   if(fast) countUp($('w-fast'),fast,fmt); else $('w-fast').textContent='–';
   anim($('w-card'),'go'); renderHabits();
 };
-$('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(toSleep,900);};
+$('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(()=>{toSleep();save();},900);};
 
 /* ---------- Games shared ---------- */
 document.querySelectorAll('.starpoly').forEach(p=>p.setAttribute('points',$('c-star').getAttribute('points')));
@@ -988,14 +1018,14 @@ function nextBirdRound(){
   setTimeout(()=>{ if(BD.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.round} bird${BD.round>1?'s':''}`; },BD.round*620+200);
 }
 $('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||BD.over)return; const i=+b.dataset.b; lightBird(i,260);
-  if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.round-1; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
+  if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.round-1; S.notes=best; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
     finishGame('bird','Song over!',best+(best===1?' note':' notes')); return; }
   BD.pos++; birdRounds();
   const left=BD.round-BD.pos; $('g3-s').textContent=left?`Your turn: tap ${left} more bird${left>1?'s':''}`:'Lovely!';
-  if(!left){ if(BD.round>=5){ BD.over=true; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!','5 notes'); }
+  if(!left){ if(BD.round>=5){ BD.over=true; S.notes=5; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!','5 notes'); }
     else { $('g3-birds').classList.add('wait'); setTimeout(nextBirdRound,800); } }
 });
-DEMO_WIN.g3=()=>{ if(BD.over)return; BD.over=true; finishGame('bird','Perfect song!','5 notes'); };
+DEMO_WIN.g3=()=>{ if(BD.over)return; BD.over=true; S.notes=5; finishGame('bird','Perfect song!','5 notes'); };
 
 /* ---------- G4 Quick Maths ---------- */
 const MATHS={tiles:[25,9,7,2,4,1],target:211}, BONUS_MATHS={tiles:[50,7,3,6,2,1],target:352};
@@ -1032,7 +1062,8 @@ DEMO_WIN.g4=()=>{ if(QM.won)return; QM.won=true; QM.steps=[{a:7,op:'×',b:2,r:14
 
 /* ---------- G5 All done ---------- */
 SCREEN_HOOKS.g5=()=>{
-  $('g5-rank2').textContent='17 seconds behind '+F('Emily');
+  const av=document.querySelector('#g5 .rankcard .av'); av.textContent=NAME[0]; av.style.background=SWATCH[myColor];
+  const rk=myRank(); if(rk){ $('g5-rank').textContent=rk.head; $('g5-rank2').textContent=rk.sub; }
   $('g5-n').textContent=doneCount()+'/'+ON().length;
   const total=Object.values(S.times).reduce((a,b)=>a+b,0);
   countUp($('g5-total'),total,fmt); countUp($('g5-xw'),S.times.xw||0,fmt);
@@ -1062,25 +1093,49 @@ const _show=show; show=function(id){ _show(id==='m2b'?'m2a':id); };
 
 /* ---------- Leaderboard ---------- */
 let lbSeg='overall';
-const TEAM=[{n:'Priya',c:'var(--mint)',m:'Calm',t:'3:40'},{n:'Jordan',c:'var(--pink)',m:'Excited',t:'4:12'},{n:'Alex',c:'#cfc6e6',m:'Sleepy',t:null}];
+/* Made-up teammates for the demo. Times in seconds; bird is notes. You are ranked against them for real. */
+const MATES=[
+  {n:'Emily',c:'var(--violet)',m:'Excited',xw:72,sort:84,odd:110,bird:6,maths:125},
+  {n:'Sam',c:'var(--mint)',m:'Tired',xw:95,sort:70,odd:95,bird:5,maths:160},
+  {n:'Priya',c:'var(--mint)',m:'Calm',xw:140,sort:101,odd:120,bird:9,maths:190},
+  {n:'Jordan',c:'var(--pink)',m:'Excited',xw:172,sort:130,odd:140,bird:4,maths:null},
+  {n:'Alex',c:'#cfc6e6',m:'Sleepy',asleep:true}];
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
+function standings(){
+  const me={n:NAME,c:SWATCH[myColor],m:S.feeling||'Calm',xw:S.done.xw?S.times.xw:null,me:true};
+  const played=[me,...MATES.map(x=>({...x,n:F(x.n)}))].filter(p=>p.xw).sort((a,b)=>a.xw-b.xw);
+  const rest=[me,...MATES.map(x=>({...x,n:F(x.n)}))].filter(p=>!p.xw);
+  return {played,rest,me};
+}
+function myRank(){ const {played}=standings(); const i=played.findIndex(p=>p.me); if(i<0)return null;
+  const head=ord(i+1)+' in Team Dawn today';
+  const sub=i===0?(played[1]?(played[1].xw-played[0].xw)+' seconds ahead of '+played[1].n:'Fastest crossword so far'):(played[i].xw-played[i-1].xw)+' seconds behind '+played[i-1].n;
+  return {head,sub}; }
 let nudged=false;
 function renderLB(){
   document.querySelectorAll('[data-seg]').forEach(b=>b.classList.toggle('on',b.dataset.seg===lbSeg));
-  $('lb-sub').textContent=lbSeg==='overall'?'Team Dawn, 6 members':'Best scores today';
+  $('lb-sub').textContent=lbSeg==='overall'?'Team Dawn, today’s crossword':'Best scores today';
   $('lb-h').textContent=lbSeg==='overall'?'Leaderboard':'By game';
-  const me=S.feeling||'Calm';
   if(lbSeg==='overall'){
-    const pod=(p,h,bg,rank)=>`<div class="pod"><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b><span class="mood">${p.m}</span>
-      <div class="block" style="height:${h}px;background:${bg}"><span class="num">${rank}</span><small>${p.t}</small></div></div>`;
-    $('lb-body').innerHTML=`<div class="podium">${pod({n:NAME,c:SWATCH[myColor],m:me,t:'2:48'},96,'var(--violet)',2)}${pod({n:F('Emily'),c:'var(--violet)',m:'Excited',t:'2:31'},124,'var(--sun)',1)}${pod({n:'Sam',c:'var(--mint)',m:'Tired',t:'3:05'},80,'var(--mint)',3)}</div>
-      <div class="card lrows">${TEAM.map((p,i)=>`<div class="lrow"><span class="rk">${i+4}</span><div class="av" style="background:${p.c}">${p.n[0]}</div><b>${p.n}</b><span class="mood">${p.m}</span><span class="tm${p.t?'':' mute'}">${p.t||'Still asleep'}</span></div>`).join('')}</div>
-      <div class="nudge"><span>Alex is still asleep. Send a nudge?</span><button class="tap${nudged?' sent':''}" id="lb-nudge">${nudged?'Sent ✓':'Nudge'}</button></div>`;
+    const {played,rest}=standings();
+    const pod=(p,h,bg,rank)=>p?`<div class="pod"><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="mood">${esc(p.m)}</span>
+      <div class="block" style="height:${h}px;background:${bg}"><span class="num">${rank}</span><small>${fmt(p.xw)}</small></div></div>`:'<div></div>';
+    const list=[...played.slice(3).map((p,i)=>({p,rk:i+4})),...rest.map(p=>({p,rk:''}))];
+    const sleeper=rest.find(p=>p.asleep);
+    $('lb-body').innerHTML=`<div class="podium">${pod(played[1],96,'var(--violet)',2)}${pod(played[0],124,'var(--sun)',1)}${pod(played[2],80,'var(--mint)',3)}</div>
+      <div class="card lrows">${list.map(({p,rk})=>`<div class="lrow"><span class="rk">${rk}</span><div class="av" style="background:${p.c}">${esc(p.n[0])}</div><b>${esc(p.n)}${p.me?' (you)':''}</b><span class="mood">${esc(p.m)}</span>
+        <span class="tm${p.xw?'':' mute'}">${p.xw?fmt(p.xw):p.asleep?'Still asleep':'Not played yet'}</span></div>`).join('')}</div>
+      ${sleeper?`<div class="nudge"><span>${sleeper.n} is still asleep. Send a nudge?</span><button class="tap${nudged?' sent':''}" id="lb-nudge">${nudged?'Sent ✓':'Nudge'}</button></div>`:''}`;
   } else {
-    const you=id=>S.times[id]?(id==='bird'?'played':fmt(S.times[id])):'not played yet';
-    const rows=[['01','Mini crossword','var(--orange)','xw',F('Emily'),'var(--violet)','1:12'],['02','Sunrise Sort','var(--pink)','sort',NAME,SWATCH[myColor],'0:58'],
-      ['03','Odd One Out','var(--violet)','odd','Sam','var(--mint)','1:35'],['04','Birdsong','var(--mint)','bird','Priya','var(--mint)','9 notes'],['05','Quick Maths','var(--sun)','maths',F('Emily'),'var(--violet)','2:05']];
-    $('lb-body').innerHTML=`<div class="bg">${rows.map(r=>`<div class="card bgrow"><div class="sq" style="background:${r[2]}">${r[0]}</div><div class="t"><b>${r[1]}</b><small>You: ${you(r[3])}</small></div>
-      <div class="who"><div class="av" style="background:${r[5]}">${r[4][0]}</div><div><small>${r[4]}</small><b>${r[6]}</b></div></div></div>`).join('')}</div>
+    const GM=[['01','Mini crossword','var(--orange)','xw'],['02','Sunrise Sort','var(--pink)','sort'],['03','Odd One Out','var(--violet)','odd'],['04','Birdsong','var(--mint)','bird'],['05','Quick Maths','var(--sun)','maths']];
+    const val=id=>id==='bird'?(S.done.bird?S.notes:null):(S.done[id]?S.times[id]:null);
+    const show_=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):fmt(v);
+    $('lb-body').innerHTML=`<div class="bg">${GM.map(([n,name,col,id])=>{
+      const mine=val(id), all=[...MATES.filter(m=>m[id]!=null).map(m=>({n:F(m.n),c:m.c,v:m[id]})),...(mine!=null?[{n:NAME,c:SWATCH[myColor],v:mine,me:true}]:[])];
+      const best=all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v)[0];
+      const you=mine==null?'not played yet':show_(id,mine)+(best.me?', fastest!'.replace('fastest',id==='bird'?'longest':'fastest'):'');
+      return `<div class="card bgrow"><div class="sq" style="background:${col}">${n}</div><div class="t"><b>${name}</b><small class="${best.me&&mine!=null?'best':''}">You: ${you}</small></div>
+      <div class="who"><div class="av" style="background:${best.c}">${esc(best.n[0])}</div><div><small>${esc(best.n)}</small><b>${show_(id,best.v)}</b></div></div></div>`;}).join('')}</div>
       <div class="note">Best score = fastest time, or longest song for Birdsong. Only the 5 base games count; bonus puzzles are just for fun.</div>`;
   }
 }
@@ -1103,10 +1158,11 @@ $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();syncAlarm();};
 $('p-days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayOn[+b.dataset.d]^=1;renderP1();});
 $('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);$('p-bars').classList.toggle('on',on);};
 $('p-bars').classList.add('on');
-function syncAlarm(){ if($('m1').dataset.state==='sleep'){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
+$('p-reset').onclick=()=>{ toSleep(); save(); toast('Fresh morning'); };
+$('p-full').onclick=()=>resetDemo(true);
+function syncAlarm(){ if(!armTimer) $('b-real').textContent='Ring at '+hm(ALARM)+' for real'; if($('m1').dataset.state==='sleep'&&!armTimer){ $('m1clock').textContent=hm((ALARM-1+1440)%1440); $('m1').querySelector('.p-sleep .alarmpill').textContent='⏰ Alarm set for '+hm(ALARM); } }
 
 /* ---------- Setup S1-S3 ---------- */
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let fromSettings=false;
 const APPS=['Instagram','TikTok','X','YouTube','News']; let appsOn=new Set(['Instagram']);
 function renderS1(){ $('s1-time').textContent=hm(ALARM); $('s1-apps').innerHTML=APPS.map(a=>`<button class="schip tap${appsOn.has(a)?' on':''}" data-a="${a}">${a}</button>`).join(''); }
@@ -1148,12 +1204,28 @@ $('s3-share').onclick=async()=>{ try{ await navigator.clipboard.writeText('Join 
 $('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} try{localStorage.setItem('daybreak-setup','1');}catch(e){} toSleep(); };
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
+
+/* ---------- Save and restore (this browser only) ---------- */
+const KEY='daybreak-v3', today=()=>new Date().toDateString();
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({day:today(),NAME,ALARM,dayOn,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),
+  HAB_ALL,habOn:[...habOn],apps:[...appsOn],music:$('p-music').classList.contains('on'),S,wAnswered,nudged})); }catch(e){} }
+function load(){ let d; try{ d=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!d)return;
+  NAME=d.NAME||NAME; ALARM=d.ALARM??ALARM; dayOn=d.dayOn||dayOn; myColor=d.myColor||0;
+  GAMES.forEach(g=>g.off=(d.off||[]).includes(g.id)); HAB_ALL=d.HAB_ALL||HAB_ALL; habOn=new Set(d.habOn||habOn); appsOn=new Set(d.apps||appsOn);
+  applyHabits(); $('s1-name').value=NAME;
+  if(d.music===false){ $('p-music').classList.remove('on'); $('p-bars').classList.remove('on'); }
+  if(d.day===today()&&d.S){ S=d.S; wAnswered=!!d.wAnswered; nudged=!!d.nudged; if(S.habits.length!==HABITS.length) S.habits=HABITS.map(()=>false); }
+  syncAlarm(); }
+document.addEventListener('click',()=>setTimeout(save,0)); document.addEventListener('change',()=>setTimeout(save,0));
+function resetDemo(full){ try{ localStorage.removeItem(KEY); if(full) localStorage.removeItem('daybreak-setup'); }catch(e){} location.hash=full?'setup':''; location.reload(); }
+
 /* laptop frame: scale the phone to fit the window */
 function fit(){ const ph=$('phone'); const framed=innerWidth>=600&&innerHeight>=760; ph.style.transform=framed&&innerHeight<884?`scale(${(innerHeight-60)/844})`:''; }
 addEventListener('resize',fit); fit();
 
 /* first run opens setup; add #setup to the URL to see it again */
-try{ if(!localStorage.getItem('daybreak-setup')||location.hash==='#setup') show('s1'); }catch(e){ show('s1'); }
+load();
+try{ if(!localStorage.getItem('daybreak-setup')||location.hash==='#setup') show('s1'); else if(S.alarmAt) show('today'); }catch(e){ show('s1'); }
 
 /* stage helper: backtick on the alarm screen rings now */
 document.addEventListener('keydown',e=>{ if(e.key==='`'&&current==='m1'&&$('m1').dataset.state==='sleep'){ $('b-sleep').click(); } });
