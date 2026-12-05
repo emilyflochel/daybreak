@@ -12,7 +12,7 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 
 ## Demo path (about 2 minutes)
 
-1. **Wake up**: the page opens on an iPhone-style lock screen. The alarm is set in Daybreak (setup or Settings). At bedtime a Daybreak notification says "Phone down in 30 to get 8 hours". Tap the lock-screen clock to jump to the morning: 3 seconds later the alarm rings (sound and vibration where supported) and a Daybreak notification appears. There's no snooze: the alarm only stops once you open Daybreak from the notification. The sun rises and you see which teammates are already up (they've opened Daybreak to turn their own alarm off), or "You're the first one awake" if nobody is. Try a 6:30 alarm in Settings to see that.
+1. **Wake up**: the prototype is the app only. Opening it stands for tapping the Daybreak alarm notification (the real alarm is set in Daybreak in setup or Settings, has no snooze, and only stops once you are in the app). You land on Today: who in the team is up, then the games.
 2. **Today's five**: word of the day, the mini crossword, and four quick games.
 3. **Mini crossword**: 5x5 with its own keyboard. Correct letters pop mint, wrong ones shake.
 4. **Check-in**: your time, confetti, today's weather and how you feel.
@@ -30,14 +30,13 @@ Open `index.html` in any browser. One self-contained file, no build step, no log
 ## Stage shortcuts
 
 - Any game, including the crossword: long-press its title, or press the backtick key, to finish it instantly.
-- Lock screen: tap the clock, or press backtick, to fast-forward to the alarm.
 - Laptop typing in the crossword: letters, Backspace, Tab or Enter for the next clue, Space to switch direction, arrow keys.
 
 All names, times and team data are made up for the demo.
 
 ## Evenings
 
-- **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours. Alarm set for 7:00."). It shows on the lock screen; tapping it goes to sleep. Switch it off in Settings. (The spoken "what do you want to achieve tomorrow" list was removed on 5 Dec.)
+- **Bedtime nudge**: worked back from your alarm so you get 8 hours (7:00 alarm, nudge at 22:30: "Phone down in 30 to get 8 hours. Alarm set for 7:00."). In the real app this is a phone notification; the prototype no longer simulates the lock screen. Switch it off in Settings.
 
 ## The puzzles
 
@@ -54,7 +53,7 @@ Settings has a *Crossword hints* switch. On, letters turn mint or shake as you t
 ## What's real and what's simulated
 
 - **Real**: every game's rules and win check, your times, your rank against the teammates, settings, and saving in this browser (today's progress resets at midnight).
-- **Alarm**: tapping the lock-screen clock rings it 3 seconds later for the stage. Left open on the lock screen, the page also rings at the real alarm time and keeps the screen awake where the browser allows. A web page can't wake a locked phone, iPhones don't vibrate for web pages, and silent mode may mute it. If sound is blocked, a button asks you to tap to turn it on.
+- **Alarm**: simulated. Opening the page counts as turning the alarm off at your alarm time. Lock-screen mock-ups of the alarm and bedtime notifications are in the Drive folder "Daybreak screens".
 - **Made up**: the teammates and their scores, weather, word of the day and streak.
 - **Morning ambient**: a light plucked loop generated in the browser. Off until you tap the music button at the top of Today; it keeps playing while you play (not during Birdsong).
 

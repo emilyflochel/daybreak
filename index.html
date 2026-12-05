@@ -503,7 +503,7 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
     <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><rect x="24.5" y="4.5" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg></span></div>
 
   <!-- M1: iPhone lock screen (sleep, ring) then the Daybreak app (up) -->
-  <section class="screen on" id="m1" data-state="sleep" aria-label="Wake up">
+  <section class="screen" id="m1" data-state="sleep" aria-label="Wake up">
     <div style="position:relative;z-index:2">
       <div class="m1-part p-up"><div class="date" id="m1date">SAT 5 DEC</div><div class="hello" id="m1hello">Rise and shine,<br>Celina.</div><div class="upsub" id="m1sub">Alarm off at <span id="m1clock">7:00</span>. Here’s who’s up.</div></div>
     </div>
@@ -566,10 +566,6 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
     <h1 style="font-size:30px">Crossword solved!</h1>
     <p class="sub" id="c-sub">1 of 5 done. Quick check-in.</p>
     <div class="card glb" id="c-lb"></div>
-    <div class="card weather"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linecap="round"><path d="M12 26h17a6 6 0 0 0 0-12 9 9 0 0 0-17 2 5 5 0 0 0 0 10z"/><path d="M14 31l-1.5 3M20 31l-1.5 3M26 31l-1.5 3"/></svg>
-      <div><b>8°C and rainy</b><span>Wrap up warm and take a brolly.</span></div></div>
-    <div class="card feel"><div class="hd"><b>How are you feeling?</b><small>Team can see</small></div>
-      <div class="chips" id="c-chips"></div></div>
     <div class="spacer"></div>
     <button class="btn tap" id="b-backgames">Back to today's games</button>
   </section>
@@ -580,6 +576,8 @@ function dayRand(salt){ let h=2166136261; for(const c of dayNum()+':'+salt){ h^=
     <p class="sub" id="m6-sub">You started with a puzzle, not a scroll.</p>
     <div class="card weather"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#24123a" stroke-width="2.2" stroke-linecap="round"><path d="M12 26h17a6 6 0 0 0 0-12 9 9 0 0 0-17 2 5 5 0 0 0 0 10z"/><path d="M14 31l-1.5 3M20 31l-1.5 3M26 31l-1.5 3"/></svg>
       <div><b>8°C and rainy, 11°C by lunch</b><span>Wrap up warm and take a brolly.</span></div></div>
+    <div class="card feel"><div class="hd"><b>How are you feeling?</b><small>Team can see</small></div>
+      <div class="chips" id="c-chips"></div></div>
     <div class="card win slim" id="w-card">
       <div class="stats"><div><span class="num" id="w-games">1</span><small id="w-gl">game</small></div><div><span class="num" id="w-fast">1:24</span><small>fastest</small></div><div><span class="num" id="w-streak">6</span><small>day streak</small></div></div>
     </div>
@@ -845,7 +843,9 @@ $('b-sleep').onclick=sleepNow;
 setInterval(()=>{ const d=new Date(); if(current==='m1'&&$('m1').dataset.state==='sleep'&&!sleepT&&d.getHours()*60+d.getMinutes()===ALARM&&d.getSeconds()<20) ring(); },10000);
 $('b-stop').onclick=()=>{stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); $('m1clock').textContent=hm(ALARM); $('m1hello').innerHTML='Rise and shine,<br>'+NAME+'.'; whoIsUp(); $('m1').dataset.state='up'; show('today');};
 $('b-morning').onclick=()=>show('today');
-function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;NUDGED=[];$('m1').dataset.state='sleep';syncAlarm();show('m1');}
+function toSleep(){stopRing();resetState();S.habits=HABITS.map(()=>false);wAnswered=false;nudged=false;NUDGED=[];$('m1').dataset.state='sleep';syncAlarm();openApp();}
+/* The prototype is the app only: no simulated lock screen. Opening it = you've just turned the alarm off. */
+function openApp(){ stopRing(); S.alarmAt=Date.now(); wakePlan(); setDate(); whoIsUp(); $('m1').dataset.state='up'; show('today'); }
 
 /* ---------- Today (M2 / M5) ---------- */
 const ON=()=>GAMES.filter(g=>!g.off);
@@ -1013,10 +1013,7 @@ function showSolved(title,secs,timeText,gid){
   $('m4').querySelector('h1').textContent=title;
   $('c-time').textContent=timeText||fmt(secs); $('c-time').style.fontSize=(timeText&&timeText.length>5)?'30px':'';
   const n=doneCount();
-  const first=n===1&&S.done.xw;
-  const K=ON().length; $('c-sub').textContent=n+' of '+K+' done.'+(first?' Quick check-in.':'');
-  $('m4').querySelector('.weather').style.display=first?'':'none';
-  $('m4').querySelector('.feel').style.display=first?'':'none';
+  const K=ON().length; $('c-sub').textContent=n+' of '+K+' done.';
   $('b-backgames').textContent=n===K?'See how you did':'Back to today\'s games';
   afterSolved=n===K?'g5':'today';
   renderChips(); show('m4');
@@ -1048,7 +1045,7 @@ SCREEN_HOOKS.m6=()=>{
   $('w-gl').textContent=n===1?'game':'games';
   countUp($('w-games'),n); countUp($('w-streak'),6);
   if(fast) countUp($('w-fast'),fast,fmt); else $('w-fast').textContent='–';
-  anim($('w-card'),'go'); renderHabits(); $('m6-sub').textContent=n?'You started with a puzzle, not a scroll.':'No games today, and that’s fine.'; $('w-habits').parentElement.hidden=!HABITS.length;
+  anim($('w-card'),'go'); renderHabits(); renderChips(); $('m6-sub').textContent=n?'You started with a puzzle, not a scroll.':'No games today, and that’s fine.'; $('w-habits').parentElement.hidden=!HABITS.length;
 };
 $('b-startday').onclick=()=>{toast('Have a good one, '+NAME+'.'); setTimeout(()=>{toSleep();save();},900);};
 
@@ -1497,7 +1494,7 @@ addEventListener('resize',fit); fit();
 
 /* first run opens setup; add #setup to the URL to see it again */
 load(); syncAlarm();
-try{ if(!localStorage.getItem('daybreak-setup')||location.hash==='#setup') show('s1'); else if(S.alarmAt) show('today'); }catch(e){ show('s1'); }
+try{ if(!localStorage.getItem('daybreak-setup')||location.hash==='#setup') show('s1'); else if(S.alarmAt) show('today'); else openApp(); }catch(e){ show('s1'); }
 statusBar();
 
 /* stage helper: backtick on the alarm screen rings now */
