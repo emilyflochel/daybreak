@@ -57,7 +57,7 @@ function show(id){
   const h=SCREEN_HOOKS[id]; if(h) h();
   musicFor(id);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); bonusRound=false; show(b.dataset.back||'today');}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-back]'); if(b){stopTimers(); bonusRound=false; fromSettings=false; show(b.dataset.back||'today');}});
 document.querySelectorAll('#tabbar button').forEach(b=>b.onclick=()=>{ const t=b.dataset.tab; show(t==='today'?'today':t==='friends'?'l1':'p1'); });
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]'); if(g) show(g.dataset.goto); });
 let timers=[];
@@ -65,6 +65,7 @@ function stopTimers(){timers.forEach(clearInterval);timers=[];}
 
 /* ---------- Audio ---------- */
 let audio;
+document.addEventListener('pointerdown',()=>{ if(audio&&audio.state==='suspended') audio.resume(); },{capture:true});
 function ctx(){ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume(); return audio; }
 
 /* ---------- history and streak ---------- */
@@ -324,7 +325,7 @@ function getWeather(ask){
 }
 
 /* ---------- Games shared ---------- */
-function gameClock(el){ const t0=Date.now(); stopTimers(); $(el).textContent='0:00'; timers.push(setInterval(()=>$(el).textContent=fmt((Date.now()-t0)/1000),250)); return ()=>Math.max(1,Math.round((Date.now()-t0)/1000)); }
+function gameClock(el,id){ S.begun=S.begun||{}; if(id&&!S.begun[id]){ S.begun[id]=Date.now(); save(); } const t0=id?S.begun[id]:Date.now(); stopTimers(); $(el).textContent=fmt((Date.now()-t0)/1000); timers.push(setInterval(()=>$(el).textContent=fmt((Date.now()-t0)/1000),250)); return ()=>Math.max(1,Math.round((Date.now()-t0)/1000)); }
 let bonusRound=false;
 function finishGame(id,title,badge){
   const secs=G.elapsed(); stopTimers();
@@ -335,7 +336,7 @@ function finishGame(id,title,badge){
 const G={elapsed:()=>0};
 const START={xw:()=>startXW(),sort:()=>startSort(),odd:()=>startOdd(),bird:()=>startBird(),maths:()=>startMaths()};
 // leaving a game part-way: games other than the crossword restart next time (same puzzle)
-document.querySelectorAll('.screen [data-back]').forEach(b=>b.addEventListener('click',()=>{ if(BD) BD.over=true; }));
+document.querySelector('#g3 [data-back]').addEventListener('click',()=>{ if(BD&&!BD.over&&BD.round){ BD.over=true; S.notes=BD.best; S.done.bird=true; S.times.bird=G.elapsed(); recordHistory(); save(); toast('Birdsong saved: '+BD.best+' notes'); } else if(BD) BD.over=true; },true);
 
 /* ---------- G1 Sunrise Sort ---------- */
 const SC=[{c:'#e8384f',s:'<circle cx="9" cy="9" r="4.5" fill="#fff" stroke="#24123a" stroke-width="1.5"/>'},
@@ -346,7 +347,7 @@ const SC=[{c:'#e8384f',s:'<circle cx="9" cy="9" r="4.5" fill="#fff" stroke="#241
   {c:'#4bb84b',s:'<path d="M9 3l6 6-6 6-6-6z" fill="#fff" stroke="#24123a" stroke-width="1.2"/>'}];
 const sortStart=()=>{ const s=pick(DATA.sort); const j=[]; for(let i=0;i<6;i++) j.push([...s.slice(i*4,i*4+4)].map(Number)); return [...j,[],[]]; };
 let SO;
-function startSort(){ SO={start:sortStart(),sel:-1,hist:[],moves:0,won:false}; SO.j=SO.start.map(a=>a.slice()); G.elapsed=gameClock('g1-t'); renderSort(); show('g1'); }
+function startSort(){ SO={start:sortStart(),sel:-1,hist:[],moves:0,won:false}; SO.j=SO.start.map(a=>a.slice()); G.elapsed=gameClock('g1-t','sort'); renderSort(); show('g1'); }
 function renderSort(){
   $('g1-jars').innerHTML=SO.j.map((jar,i)=>{const full=jar.length===4&&jar.every(x=>x===jar[0]);
     return `<button class="jar${SO.sel===i?' sel':''}${full?' full':''}" data-j="${i}" aria-label="Jar ${i+1}">${jar.map(c=>`<div class="tile" style="background:${SC[c].c}"><svg viewBox="0 0 18 18">${SC[c].s}</svg></div>`).join('')}${'<div class="slot"></div>'.repeat(4-jar.length)}</button>`;}).join('');
@@ -381,7 +382,7 @@ let OD;
 function oddRounds(){ const r=dayRand('oddset'), col=ODD_COL[Math.floor(r()*ODD_COL.length)];
   return ODD_POOL.map(p=>{ const c=p[Math.floor(r()*p.length)]; const base={fill:col[0]};
     const odd=c.k==='fill'?{fill:col[1]}:c.k==='side'?{fill:col[0],side:'L'}:{...base,...c.odd}; return {n:c.n,base,odd}; }); }
-function startOdd(){ OD={r:0,won:false,pen:0,R:oddRounds()}; const base=gameClock('g2-t'); G.elapsed=()=>base()+OD.pen; renderOdd(); show('g2'); }
+function startOdd(){ OD={r:0,won:false,pen:0,R:oddRounds()}; const base=gameClock('g2-t','odd'); OD.pen=S.oddPen||0; G.elapsed=()=>base()+OD.pen; renderOdd(); show('g2'); }
 function renderOdd(){
   const R=OD.R[OD.r]; OD.at=Math.floor(dayRand('odd'+OD.r)()*R.n*R.n);
   $('g2-r').innerHTML=`<span>Round ${OD.r+1} of 5</span>`+OD.R.map((_,i)=>`<i style="${i<=OD.r?'background:var(--violet)':''}"></i>`).join('');
@@ -392,7 +393,7 @@ function renderOdd(){
 $('g2-grid').addEventListener('click',e=>{const t=e.target.closest('.otile'); if(!t||OD.won||OD.busy)return;
   if(+t.dataset.o===OD.at){ t.classList.add('hit'); OD.r++;
     if(OD.r>=5){ OD.won=true; finishGame('odd','Spotted them all!'); } else { OD.busy=true; setTimeout(()=>{OD.busy=false;renderOdd();},280); } }
-  else { anim(t,'shake'); OD.pen+=3; toast('+3 seconds'); } });
+  else { anim(t,'shake'); OD.pen+=3; S.oddPen=OD.pen; save(); toast('+3 seconds'); } });
 
 /* ---------- G3 Birdsong ---------- */
 const BIRDS=[{n:'Robin',c:'var(--sun)',f:523.25},{n:'Finch',c:'var(--pink)',f:659.25},{n:'Wren',c:'var(--mint)',f:783.99},{n:'Lark',c:'var(--violet)',f:1046.5}];
@@ -407,7 +408,7 @@ function startBird(){
   const four=[0,1,2,3]; for(let i=3;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [four[i],four[j]]=[four[j],four[i]]; } BD.seq=four;
   while(BD.seq.length<BIRD_MAX){ let b; do b=Math.floor(rnd()*4); while(b===BD.seq[BD.seq.length-1]); BD.seq.push(b); }
   $('g3-birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}" style="background:${b.c}">${birdSvg}${b.n}</button>`).join('');
-  G.elapsed=gameClock('g3-t'); show('g3'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },700);
+  G.elapsed=gameClock('g3-t','bird'); show('g3'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },700);
 }
 function birdRounds(){ $('g3-r').innerHTML=`<span>Round ${BD.round} of ${BIRD_ROUNDS}</span>`+[...Array(BIRD_ROUNDS).keys()].map(i=>`<i style="${i<BD.round-1||(i===BD.round-1&&BD.pos===BD.len)?'background:var(--mint)':''}"></i>`).join(''); }
 function nextBirdRound(){
@@ -430,7 +431,7 @@ $('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); i
 const mathsToday=(off=0)=>{ const m=pick(DATA.maths,off); return {tiles:m[0],target:m[1]}; };
 const OPS={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>b&&a%b===0?a/b:null};
 let QM;
-function startMaths(p=mathsToday()){ QM={p,tiles:p.tiles.map(v=>({v,used:false})),steps:[],a:null,op:null,won:false}; $('g4-target').textContent=p.target; G.elapsed=gameClock('g4-t'); renderMaths(); show('g4'); }
+function startMaths(p=mathsToday()){ QM={p,tiles:p.tiles.map(v=>({v,used:false})),steps:[],a:null,op:null,won:false}; $('g4-target').textContent=p.target; G.elapsed=gameClock('g4-t',bonusRound?null:'maths'); renderMaths(); show('g4'); }
 function renderMaths(newIdx){
   $('g4-tiles').innerHTML=QM.tiles.map((t,i)=>`<button class="qt tap${t.used?' used':''}${QM.a===i?' sel':''}${newIdx===i?' new':''}" data-t="${i}"${t.used?' disabled':''}>${t.v}</button>`).join('');
   $('g4-ops').innerHTML=Object.keys(OPS).map(o=>`<button class="qop tap${QM.op===o?' sel':''}" data-op="${o}" aria-label="${{'+':'plus','−':'minus','×':'times','÷':'divide'}[o]}">${o}</button>`).join('');
@@ -492,7 +493,7 @@ function renderWotd(){
   $('w-qp').textContent=S.quiz?y[0][0].toUpperCase()+y[0].slice(1)+': '+y[3]:'Which word means “'+m+'”?';
   $('w-opts').innerHTML=opts.map(o=>`<button class="opt tap${S.quiz&&o===y[0]?' right':''}" data-w="${esc(o)}">${S.quiz&&o===y[0]?'✓ ':''}${esc(o)}</button>`).join('');
 }
-SCREEN_HOOKS.m2a=renderWotd;
+SCREEN_HOOKS.m2a=()=>{ $('w-quiz').hidden=puzNo()<=1; renderWotd(); };
 $('w-opts').addEventListener('click',e=>{const o=e.target.closest('.opt'); if(!o||S.quiz)return; const {y}=quizFor();
   if(o.dataset.w===y[0]){ S.quiz=true; save(); renderWotd(); anim($('w-opts').querySelector('.right'),'pop'); }
   else { o.classList.add('wrong'); anim(o,'shake'); }});
@@ -528,19 +529,20 @@ function whoIsUp(){
 }
 $('t-up').addEventListener('click',e=>{ if(e.target.closest('[data-invite]')) shareInvite(); });
 async function shareInvite(){ if(!TEAM) return show('s3'); await shareText(`Join ${TEAM.name} on Daybreak: a mini crossword and four quick games each morning, before the feed.`,'Join my Daybreak team',teamURL()); }
-function livePush(){ if(!TEAM||!store.get('daybreak-setup',false)) return;
+function livePush(){ if(wiping||!TEAM||!store.get('daybreak-setup-v4',false)) return;
   const res={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) res[g.id]=v; });
   const hist={}; for(let i=0;i<7;i++){ const k=keyAgo(i); if(HIST[k]) hist[k]=HIST[k]; }
   const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.name});
-  if(body===livePush.last) return; livePush.last=body;
+  if(body===livePush.last&&Date.now()-(livePush.at||0)<2*36e5) return; livePush.last=body; livePush.at=Date.now();
   fetch(topicURL(),{method:'POST',body,keepalive:true}).catch(()=>{ livePush.last=''; });
 }
 let liveT=null; function liveSoon(){ clearTimeout(liveT); liveT=setTimeout(livePush,1000); }
 const okNum=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:null;
 function cleanRes(r){ const o={}; if(r&&typeof r==='object') GAMES.forEach(g=>{ const v=okNum(r[g.id]); if(v!=null) o[g.id]=v; }); return o; }
-async function livePull(){ if(!TEAM){ liveReady=true; return; } const code=TEAM.code;
+let pullBackoff=0;
+async function livePull(){ if(!TEAM){ liveReady=true; return; } if(Date.now()<pullBackoff){ liveReady=true; return; } const code=TEAM.code;
   try{ const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),6000);
-    const r=await fetch(topicURL()+'/json?poll=1&since=12h',{signal:ac.signal}); clearTimeout(to); if(!r.ok||!TEAM||TEAM.code!==code) return;
+    const r=await fetch(topicURL()+'/json?poll=1&since=12h',{signal:ac.signal}); clearTimeout(to); if(r.status===429){ pullBackoff=Date.now()+5*60000; return; } if(!r.ok||!TEAM||TEAM.code!==code) return;
     (await r.text()).split('\n').forEach(l=>{ try{ const ev=JSON.parse(l); if(ev.event!=='message') return; const d=JSON.parse(ev.message); if(!d||typeof d.id!=='string') return;
       if(d.t==='nudge'){ if(d.to===LIVE_ID&&d.day===TODAY&&!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); NUDGES_SEEN=NUDGES_SEEN.slice(-50); store.set('daybreak-nudges',NUDGES_SEEN); setTimeout(()=>toast('☀ '+clean(d.from,16)+' nudged you. Morning!'),600); } return; }
       if(d.t!=='state'||d.id===LIVE_ID||typeof d.n!=='string') return;
@@ -548,7 +550,7 @@ async function livePull(){ if(!TEAM){ liveReady=true; return; } const code=TEAM.
       const hist={}; if(d.hist&&typeof d.hist==='object') for(const [k,v] of Object.entries(d.hist)) if(/^\d{4}-\d\d-\d\d$/.test(k)) hist[k]=cleanRes(v);
       MEMBERS[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',m:typeof d.m==='string'?clean(d.m,14):null,day:typeof d.day==='string'?d.day:'',
         wake:okNum(d.wake)||0,res:cleanRes(d.res),hist:{...(old&&old.hist||{}),...hist},t:ev.time};
-      if(!TEAM.named&&typeof d.team==='string'&&clean(d.team,24)){ TEAM.name=clean(d.team,24); }
+      if(!TEAM.named&&typeof d.team==='string'&&clean(d.team,24)){ TEAM.name=clean(d.team,24); TEAM.named=true; store.set('daybreak-team',TEAM); }
     }catch(e){} });
     // forget people not seen for 3 weeks
     const cutoff=Date.now()/1000-21*86400; for(const [id,m] of Object.entries(MEMBERS)) if(m.t<cutoff) delete MEMBERS[id];
@@ -569,7 +571,8 @@ function todayRank(id){
   return all.sort((a,b)=>id==='bird'?b.v-a.v:a.v-b.v); }
 function myRank(){ if(!TEAM||!S.done.xw) return null; const all=todayRank('xw'), i=all.findIndex(p=>p.me);
   const head=ord(i+1)+' of '+all.length+' in '+TEAM.name+' today';
-  const sub=all.length===1?'Fastest crossword so far':i===0?(all[1].v-all[0].v)+' seconds ahead of '+all[1].n:(all[i].v-all[i-1].v)+' seconds behind '+all[i-1].n;
+  const secs=n=>n+(n===1?' second':' seconds'), gap=i===0&&all[1]?all[1].v-all[0].v:i>0?all[i].v-all[i-1].v:0;
+  const sub=all.length===1?'Fastest crossword so far':!gap?'Tied with '+(i===0?all[1]:all[i-1]).n:i===0?secs(gap)+' ahead of '+all[1].n:secs(gap)+' behind '+all[i-1].n;
   return {head,sub}; }
 const showV=(id,v)=>id==='bird'?v+(v===1?' note':' notes'):id==='maths'?(v>=10000?Math.floor(v/10000)+' off · '+fmt(v%10000):fmt(v)):fmt(v);
 const MEDAL=[['#f7d774','#d9a514','Gold'],['#e9ecf1','#a9b0bb','Silver'],['#f0b98a','#b8743f','Bronze']];
@@ -601,12 +604,12 @@ function renderLB(){
     const team=[{...me_(),xw:myVal('xw'),st:doneCount()===ids.length?'done':'up'},...mates().map(m=>({...m,st:!m.up?'asleep':ids.every(id=>m[id]!=null)?'done':'up'}))];
     const cnt=k=>team.filter(p=>p.st===k).length, oo={done:0,up:1,asleep:2};
     const ranked=team.filter(p=>p.xw!=null).sort((x,y)=>x.xw-y.xw), unranked=team.filter(p=>p.xw==null).sort((a,b)=>oo[a.st]-oo[b.st]);
-    const sub=p=>`<span class="lbt-sub"><span class="st st-${p.st}">${{done:'Completed',up:'Awake',asleep:'Still asleep'}[p.st]}</span>${p.st!=='asleep'&&p.m?`<span class="mood">${esc(p.m)}</span>`:''}</span>`;
+    const sub=p=>`<span class="lbt-sub"><span class="st st-${p.st}">${{done:'Completed',up:'Awake',asleep:'Not up yet'}[p.st]}</span>${p.st!=='asleep'&&p.m?`<span class="mood">${esc(p.m)}</span>`:''}</span>`;
     const end=p=>p.xw!=null?`<span class="lbt-sc">${fmt(p.xw)}</span>`:p.st==='asleep'?`<span class="lbt-sc"><button class="nudgebtn tap${NUDGED.includes(p.id)?' sent':''}" data-nudge="${esc(p.id)}">${NUDGED.includes(p.id)?'Sent ✓':'Nudge'}</button></span>`:'<span class="lbt-sc mute">–</span>';
     $('lb-body').innerHTML=`<div class="card lbcard"><div class="lbt-title"><b>Mini crossword, today</b><small>${cnt('done')} completed · ${cnt('up')} awake · ${cnt('asleep')} asleep</small></div>
       <div class="lbt">${lbHead('Time')}${ranked.map((p,i)=>`<div class="lbt-r${p.me?' me':''}">${lbRank(i)}${lbPlayer(p,sub(p))}${end(p)}</div>`).join('')}
       ${unranked.map(p=>`<div class="lbt-r${p.me?' me':''} ${p.st}">${lbRank(null)}${lbPlayer(p,sub(p))}${end(p)}</div>`).join('')}</div>
-      <div class="tt-key">Awake = opened Daybreak today. Completed = all games done.</div></div>
+      <div class="tt-key">Awake = opened Daybreak today. Completed = all games done. Scores from more than 12 hours ago show once that player opens Daybreak again.</div></div>
       ${team.length<2?`<div class="card invitecta" style="margin-top:12px"><b>Just you so far</b><p>Send your team link to friends. They’ll show up here once they open it.</p><button class="btn tap" data-invite>Invite friends</button></div>`:''}`;
   } else {
     $('lb-body').innerHTML=`<div class="bg">${GM.map(([n,name,col,id])=>{
@@ -625,7 +628,7 @@ function renderWeek(GM){
   $('lb-h').textContent=lbSeg==='overall'?'This week':'Week’s bests';
   if(lbSeg==='overall'){
     people.forEach(p=>{p.days=Array(7).fill(null);p.pts=0;});
-    keys.forEach((k,d)=>{ if(!k) return; people.filter(p=>p.h[k]&&p.h[k].xw!=null).sort((a,b)=>a.h[k].xw-b.h[k].xw).forEach((p,i)=>{ p.days[d]=p.h[k].xw; p.pts+=Math.max(1,5-i); }); });
+    keys.forEach((k,d)=>{ if(!k) return; const day=people.filter(p=>p.h[k]&&p.h[k].xw!=null); day.forEach(p=>{ const better=day.filter(q=>q.h[k].xw<p.h[k].xw).length; p.days[d]=p.h[k].xw; p.pts+=Math.max(1,5-better); }); });
     const b=people.sort((a,b)=>b.pts-a.pts||a.n.localeCompare(b.n)), me=b.findIndex(p=>p.me);
     $('lb-body').innerHTML=`<div class="card win slim" style="text-align:left;margin:0 0 12px"><b style="position:relative">${b[me].pts?(TEAM&&b.length>1?'You’re '+ord(me+1)+' this week with '+b[me].pts+' points':b[me].pts+' points this week'):'Play the crossword to score points this week'}</b></div>
       <div class="card lbcard"><div class="lbt wk">${lbHead('Pts','<span class="wdays">'+'MTWTFSS'.split('').map(c=>`<i class="k">${c}</i>`).join('')+'</span>')}${b.map((p,i)=>`<div class="lbt-r${p.me?' me':''}">${lbRank(p.pts?i:null)}${lbPlayer(p)}<span class="wdays">${p.days.map((v,d)=>`<i class="${v?'p':''}${d===t?' t':''}${d>t?' f':''}" title="${v?fmt(v):''}"></i>`).join('')}</span><span class="lbt-sc">${p.pts}</span></div>`).join('')}</div></div>
@@ -668,7 +671,8 @@ $('t-music').onclick=()=>{ $('p-music').click(); };
 $('p-hints').onclick=()=>{ HINTS=!HINTS; $('p-hints').classList.toggle('on',HINTS); $('p-hints').setAttribute('aria-checked',HINTS); save(); };
 let delArm=false;
 $('p-full').onclick=()=>{ if(!delArm){ delArm=true; renderP1(); setTimeout(()=>{delArm=false; if(current==='p1') renderP1();},4000); return; }
-  try{ Object.keys(localStorage).filter(k=>k.startsWith('daybreak')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.href=SITE; };
+  wiping=true; clearTimeout(liveT); padStop();
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('daybreak')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.replace(SITE); };
 $('p-tell').onclick=()=>shareText('Daybreak: a daily mini crossword and four quick games for the first ten minutes of your day. Win your morning before your feed does.','Daybreak',SITE);
 /* install */
 let installEvt=null;
@@ -709,7 +713,7 @@ $('s2-habits').addEventListener('click',e=>{const h=e.target.closest('[data-h]')
 $('s2-go').onclick=()=>{ S.habits=[]; save(); if(fromSettings){fromSettings=false;show('p1');} else show('s3'); };
 let PENDING=null; // {code,name} from an invite link
 function renderS3(){
-  $('s3-steps').style.visibility=fromSettings||store.get('daybreak-setup',false)?'hidden':'';
+  $('s3-steps').style.visibility=fromSettings||store.get('daybreak-setup-v4',false)?'hidden':'';
   $('s3-go').textContent=fromSettings?'Done':TEAM?'Start playing':'Skip for now';
   let h='';
   if(PENDING&&(!TEAM||TEAM.code!==PENDING.code)){
@@ -719,7 +723,7 @@ function renderS3(){
   } else if(TEAM){
     $('s3-h').textContent=TEAM.name; $('s3-p').textContent='Send the link to friends. Anyone who opens it can join.';
     const ms=Object.entries(MEMBERS).filter(([id])=>id!==LIVE_ID).map(([,m])=>m);
-    h=`<div class="invite"><div><small>YOUR TEAM LINK</small><span class="num" style="font-size:20px">Invite friends</span></div><button class="tap" id="s3-share">Share</button></div>
+    h=`<div class="invite"><div><small>TEAM CODE</small><span class="num" style="font-size:24px;letter-spacing:.02em">${esc(TEAM.code)}</span></div><button class="tap" id="s3-share">Share link</button></div>
       <p class="caps mute" style="margin-top:16px;font-size:12px">Members</p>
       <div class="card mem"><div class="mrow"><div class="av" style="background:${SWATCH[myColor]}">${esc(NAME[0].toUpperCase())}</div>${esc(NAME)}<span class="st">You</span></div>
       ${ms.map(m=>`<div class="mrow"><div class="av" style="background:${m.c}">${esc(m.n[0].toUpperCase())}</div>${esc(m.n)}<span class="st">${m.day===TODAY?'Up today':'Joined'}</span></div>`).join('')}
@@ -729,7 +733,8 @@ function renderS3(){
     $('s3-h').textContent='Play with friends'; $('s3-p').textContent='Make a team, send the link, and see who’s up and fastest every morning.';
     h=`<div class="card" style="margin-top:16px;padding:14px 16px"><label class="caps mute" for="s3-in" style="font-size:12px">Team name</label>
       <form class="addrow" id="s3-form"><input id="s3-in" maxlength="24" placeholder="e.g. The Early Birds" value="${esc(NAME+'’s team')}"><button class="tap">Create</button></form></div>
-      <p class="mute" style="font-size:14px;margin-top:12px">Got a link from a friend? Open it on this phone and you’ll join their team.</p>`;
+      <div class="card" style="margin-top:12px;padding:14px 16px"><label class="caps mute" for="s3-code" style="font-size:12px">Got a code or link from a friend?</label>
+      <form class="addrow" id="s3-cform"><input id="s3-code" maxlength="200" placeholder="Paste it here" autocapitalize="off" autocomplete="off"><button class="tap">Join</button></form></div>`;
   }
   $('s3-body').innerHTML=h;
 }
@@ -740,9 +745,14 @@ $('s3-body').addEventListener('click',e=>{
   else if(e.target.closest('#s3-share')) shareInvite();
   else if(e.target.closest('#s3-leave')){ if(e.target.dataset.arm){ leaveTeam(); toast('You left the team'); renderS3(); } else { e.target.dataset.arm='1'; e.target.textContent='Tap again to leave '+TEAM.name; } }
 });
-$('s3-body').addEventListener('submit',e=>{ e.preventDefault(); const v=clean($('s3-in').value,24); if(!v){ toast('Give your team a name'); return; }
+$('s3-body').addEventListener('submit',e=>{ e.preventDefault();
+  if(e.target.id==='s3-cform'){ const raw=$('s3-code').value.trim(); let code=raw.toLowerCase(), name='';
+    try{ const u=new URL(raw); code=(u.searchParams.get('join')||'').toLowerCase(); name=u.searchParams.get('team')||''; }catch(err){}
+    code=code.replace(/[^a-z0-9]/g,''); if(!/^[a-z0-9]{6,16}$/.test(code)){ toast('That code doesn’t look right'); return; }
+    joinTeam(code,name); toast('Joined. Say hi to your team.'); renderS3(); return; }
+  const v=clean($('s3-in').value,24); if(!v){ toast('Give your team a name'); return; }
   joinTeam(rid(10),v); TEAM.named=true; store.set('daybreak-team',TEAM); toast('Team made. Now invite friends.'); renderS3(); });
-$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} store.set('daybreak-setup',true); save(); liveSoon(); show('today'); };
+$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} store.set('daybreak-setup-v4',true); save(); liveSoon(); show('today'); };
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
 /* ---------- Morning music: a light generated loop while you play ---------- */
@@ -773,12 +783,11 @@ function musicFor(id){ const on=$('p-music').classList.contains('on')&&!document
 
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v4';
-function save(){ store.set(KEY,{day:TODAY,NAME,ALARM,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),HAB_ALL,habOn:[...habOn],apps:[...appsOn],
+let wiping=false;
+function save(){ if(wiping) return; store.set(KEY,{day:TODAY,NAME,ALARM,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),HAB_ALL,habOn:[...habOn],apps:[...appsOn],
   music:$('p-music').classList.contains('on'),hints:HINTS,S,X:X&&X.day===TODAY?{day:X.day,letters:X.letters,cur:X.cur,dir:X.dir,spent:X.spent||0,solved:X.solved}:null}); liveSoon(); }
 function load(){
   let d=store.get(KEY,null);
-  const old=store.get('daybreak-v3',null); // carry over a name and settings from the demo version
-  if(!d&&old){ d={NAME:old.NAME,ALARM:old.ALARM,myColor:old.myColor,off:old.off,HAB_ALL:old.HAB_ALL,habOn:old.habOn,apps:old.apps,music:old.music,hints:old.hints}; }
   TEAM=store.get('daybreak-team',null);
   if(!d) return;
   NAME=clean(d.NAME,16)||NAME; ALARM=d.ALARM??ALARM; myColor=d.myColor||0;
@@ -791,9 +800,10 @@ function load(){
 document.addEventListener('change',()=>setTimeout(save,0));
 
 /* a new day while the app is open, or coming back to it */
-function checkDay(){ if(dayKey()!==TODAY){ TODAY=dayKey(); resetState(); X=null; NUDGED=[]; save(); if(['today','l1','p1'].includes(current)) show(current); else show('today'); } }
+function checkDay(){ if(dayKey()!==TODAY){ stopTimers(); if(BD) BD.over=true; TODAY=dayKey(); resetState(); X=null; NUDGED=[]; save(); if(['today','l1','p1'].includes(current)) show(current); else show('today'); } }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ padStop(); syncMusicUI(); save(); return; } checkDay(); musicFor(current); if(TEAM){ livePull(); liveSoon(); } });
-setInterval(()=>{ checkDay(); if(TEAM&&!document.hidden&&['l1','today','m4','s3'].includes(current)) livePull(); },20000);
+setInterval(()=>{ checkDay(); if(TEAM&&!document.hidden&&['l1','s3'].includes(current)) livePull(); },45000);
+setInterval(()=>{ if(TEAM&&!document.hidden) livePull(); },5*60000);
 
 /* laptop frame: scale the phone to fit the window */
 function fit(){ const ph=$('phone'); const framed=innerWidth>=600&&innerHeight>=760; ph.style.transform=framed&&innerHeight<884?`scale(${(innerHeight-60)/844})`:''; }
@@ -806,7 +816,7 @@ load();
   if(/^[a-z0-9]{6,16}$/.test(code)){ PENDING={code,name:clean(q.get('team'),24)||'a Daybreak team'}; store.set('daybreak-pending',PENDING); history.replaceState(null,'',location.pathname); }
   else PENDING=store.get('daybreak-pending',null);
   if(PENDING&&TEAM&&TEAM.code===PENDING.code){ PENDING=null; store.del('daybreak-pending'); } })();
-const setupDone=!!store.get('daybreak-setup',false);
+const setupDone=!!store.get('daybreak-setup-v4',false);
 if(location.hash==='#setup'||!setupDone) show('s1');
 else if(PENDING){ fromSettings=false; show('s3'); }
 else show('today');

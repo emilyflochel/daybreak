@@ -97,7 +97,8 @@ async function playOthers(p){
   ok((await a.textContent('#t-list')).includes('New puzzles in'),'shows countdown to tomorrow');
   // word of the day quiz
   await a.click('#t-list [data-go="m2a"]'); await a.waitForTimeout(300);
-  const yw=await a.evaluate(()=>quizFor().y[0]); await a.click(`.opt[data-w="${yw}"]`); ok(await a.evaluate(()=>S.quiz),'word quiz answered');
+  if(await a.evaluate(()=>puzNo()>1)){ const yw=await a.evaluate(()=>quizFor().y[0]); await a.click(`.opt[data-w="${yw}"]`); ok(await a.evaluate(()=>S.quiz),'word quiz answered'); }
+  else ok(await a.isHidden('#w-quiz'),'no yesterday quiz on day 1');
   await a.click('#w-done'); await a.waitForTimeout(300);
   // refresh keeps progress
   await a.reload(); await a.waitForTimeout(600);

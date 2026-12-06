@@ -152,7 +152,8 @@ button,a.tap{font:inherit;color:inherit;border:0;background:none;cursor:pointer;
 /* ---------- M3 Crossword ---------- */
 #m3{padding-bottom:0}
 .xgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px;margin:0 auto;width:100%;max-width:min(342px,calc(100dvh - 340px))}
-@media(max-height:700px){.xgrid{max-width:calc(100dvh - 390px);padding:10px;gap:5px}.cell{font-size:22px}.cluebar{min-height:64px;padding:10px 14px;margin-top:10px}.topbar{margin:4px 0 10px}.kb{gap:7px;padding-top:10px}.key{height:40px}}
+@media(max-height:700px){.xgrid{max-width:calc(100dvh - 372px);padding:8px;gap:4px}.cell{font-size:22px}.cluebar{min-height:56px;padding:8px 14px;margin-top:8px}.topbar{margin:2px 0 8px}#m3 .msg{min-height:16px;margin-top:4px}.kb{gap:6px;padding-top:8px}.key{height:36px}.kb{padding-bottom:max(env(safe-area-inset-bottom),10px)}}
+.phone:has(#m3.on) .toast{bottom:auto;top:84px;transform:translate(-50%,-10px)}.phone:has(#m3.on) .toast.on{transform:translate(-50%,0)}
 .cell{position:relative;aspect-ratio:1;border:var(--bd);border-radius:9px;background:#fff;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:28px;cursor:pointer;
   transition:background .15s;margin:0;line-height:1;min-height:0;overflow:hidden}
 .cell .l{line-height:1}
@@ -482,7 +483,7 @@ button.linkish{display:block;margin-left:auto;margin-right:auto;text-align:cente
 .jar{font:inherit;text-align:center}
 .qt:disabled{cursor:default}
 details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:12px}
-@media(max-width:350px){.screen{padding-left:16px;padding-right:16px}.kb{margin-left:-16px;margin-right:-16px}.tabbar{left:16px;right:16px}.games{gap:10px}.gcard{height:112px}.gcard b{font-size:15px}.jars{gap:10px 8px;padding:24px 4px 10px}}
+@media(max-width:350px){.screen{padding-left:16px;padding-right:16px}.kb{margin-left:-16px;margin-right:-16px}.tabbar{left:16px;right:16px}.games{gap:10px}.gcard{height:112px}.gcard b{font-size:15px}.hero h2{font-size:22px}.minigrid{right:-46px}.jars{gap:10px 8px;padding:24px 4px 10px}}
 </style>
 </head>
 <body>
