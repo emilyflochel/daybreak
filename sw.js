@@ -7,8 +7,10 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET') return;
   if(u.origin===location.origin){
-    e.respondWith(Promise.race([fetch(e.request),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),4000))]).then(r=>{ if(r.ok){ const c=r.clone(); caches.open(CACHE).then(x=>x.put(e.request,c)); } return r; })
-      .catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('./'))));
+    const net=fetch(e.request).then(r=>{ if(r.ok){ const c=r.clone(); caches.open(CACHE).then(x=>x.put(e.request,c)); } return r; });
+    e.waitUntil(net.catch(()=>{}));
+    const slow=new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),4000));
+    e.respondWith(Promise.race([net,slow]).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==='navigate'?caches.match('./').then(x=>x||net):net))));
   } else if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){
     e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{ const c=n.clone(); caches.open(CACHE).then(x=>x.put(e.request,c)); return n; })));
   }

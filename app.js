@@ -325,7 +325,10 @@ function getWeather(ask){
 }
 
 /* ---------- Games shared ---------- */
-function gameClock(el,id){ S.begun=S.begun||{}; if(id&&!S.begun[id]){ S.begun[id]=Date.now(); save(); } const t0=id?S.begun[id]:Date.now(); stopTimers(); $(el).textContent=fmt((Date.now()-t0)/1000); timers.push(setInterval(()=>$(el).textContent=fmt((Date.now()-t0)/1000),250)); return ()=>Math.max(1,Math.round((Date.now()-t0)/1000)); }
+let CLK=null; // the running game clock; time spent is saved per game so leaving and coming back carries on, but time away doesn't count
+function gameClock(el,id){ S.spent=S.spent||{}; stopTimers(); const t0=Date.now()-(id?S.spent[id]||0:0); CLK={el,id,t0,screen:current};
+  const tick=()=>{ const ms=Date.now()-t0; if(id) S.spent[id]=ms; $(el).textContent=fmt(ms/1000); };
+  tick(); timers.push(setInterval(tick,250)); return ()=>Math.max(1,Math.round((Date.now()-t0)/1000)); }
 let bonusRound=false;
 function finishGame(id,title,badge){
   const secs=G.elapsed(); stopTimers();
@@ -336,7 +339,7 @@ function finishGame(id,title,badge){
 const G={elapsed:()=>0};
 const START={xw:()=>startXW(),sort:()=>startSort(),odd:()=>startOdd(),bird:()=>startBird(),maths:()=>startMaths()};
 // leaving a game part-way: games other than the crossword restart next time (same puzzle)
-document.querySelector('#g3 [data-back]').addEventListener('click',()=>{ if(BD&&!BD.over&&BD.round){ BD.over=true; S.notes=BD.best; S.done.bird=true; S.times.bird=G.elapsed(); recordHistory(); save(); toast('Birdsong saved: '+BD.best+' notes'); } else if(BD) BD.over=true; },true);
+document.querySelector('#g3 [data-back]').addEventListener('click',()=>{ if(BD&&!BD.over&&BD.best>0){ BD.over=true; S.notes=BD.best; S.done.bird=true; S.times.bird=G.elapsed(); recordHistory(); save(); toast('Birdsong saved: '+BD.best+' notes'); } else if(BD) BD.over=true; },true);
 
 /* ---------- G1 Sunrise Sort ---------- */
 const SC=[{c:'#e8384f',s:'<circle cx="9" cy="9" r="4.5" fill="#fff" stroke="#24123a" stroke-width="1.5"/>'},
@@ -532,7 +535,7 @@ async function shareInvite(){ if(!TEAM) return show('s3'); await shareText(`Join
 function livePush(){ if(wiping||!TEAM||!store.get('daybreak-setup-v4',false)) return;
   const res={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) res[g.id]=v; });
   const hist={}; for(let i=0;i<7;i++){ const k=keyAgo(i); if(HIST[k]) hist[k]=HIST[k]; }
-  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.name});
+  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.named?TEAM.name:null});
   if(body===livePush.last&&Date.now()-(livePush.at||0)<2*36e5) return; livePush.last=body; livePush.at=Date.now();
   fetch(topicURL(),{method:'POST',body,keepalive:true}).catch(()=>{ livePush.last=''; });
 }
@@ -747,8 +750,9 @@ $('s3-body').addEventListener('click',e=>{
 });
 $('s3-body').addEventListener('submit',e=>{ e.preventDefault();
   if(e.target.id==='s3-cform'){ const raw=$('s3-code').value.trim(); let code=raw.toLowerCase(), name='';
-    try{ const u=new URL(raw); code=(u.searchParams.get('join')||'').toLowerCase(); name=u.searchParams.get('team')||''; }catch(err){}
-    code=code.replace(/[^a-z0-9]/g,''); if(!/^[a-z0-9]{6,16}$/.test(code)){ toast('That code doesn’t look right'); return; }
+    const jm=raw.match(/[?&]join=([a-z0-9]+)/i), tm=raw.match(/[?&]team=([^&#]+)/);
+    if(jm){ code=jm[1].toLowerCase(); try{ name=tm?decodeURIComponent(tm[1].replace(/\+/g,' ')):''; }catch(err){ name=''; } } else code=code.replace(/[^a-z0-9]/g,'');
+    if(!/^[a-km-np-z2-9]{10}$/.test(code)){ toast('That code doesn’t look right'); return; }
     joinTeam(code,name); toast('Joined. Say hi to your team.'); renderS3(); return; }
   const v=clean($('s3-in').value,24); if(!v){ toast('Give your team a name'); return; }
   joinTeam(rid(10),v); TEAM.named=true; store.set('daybreak-team',TEAM); toast('Team made. Now invite friends.'); renderS3(); });
@@ -801,7 +805,9 @@ document.addEventListener('change',()=>setTimeout(save,0));
 
 /* a new day while the app is open, or coming back to it */
 function checkDay(){ if(dayKey()!==TODAY){ stopTimers(); if(BD) BD.over=true; TODAY=dayKey(); resetState(); X=null; NUDGED=[]; save(); if(['today','l1','p1'].includes(current)) show(current); else show('today'); } }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ padStop(); syncMusicUI(); save(); return; } checkDay(); musicFor(current); if(TEAM){ livePull(); liveSoon(); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ padStop(); syncMusicUI(); if(['g1','g2','g4'].includes(current)&&CLK) stopTimers(); if(current==='m3'&&X) stopTimers(); save(); return; }
+  if(['g1','g2','g4'].includes(current)&&CLK&&CLK.id&&!timers.length){ const base=gameClock(CLK.el,CLK.id); G.elapsed=current==='g2'?()=>base()+OD.pen:base; }
+  if(current==='m3'&&X&&!X.solved&&!timers.length){ X.t0=Date.now()-(X.spent||0); timers.push(setInterval(()=>{ $('x-timer').textContent=fmt((Date.now()-X.t0)/1000); X.spent=Date.now()-X.t0; },250)); } checkDay(); musicFor(current); if(TEAM){ livePull(); liveSoon(); } });
 setInterval(()=>{ checkDay(); if(TEAM&&!document.hidden&&['l1','s3'].includes(current)) livePull(); },45000);
 setInterval(()=>{ if(TEAM&&!document.hidden) livePull(); },5*60000);
 
