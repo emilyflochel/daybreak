@@ -1,0 +1,50 @@
+0|A1 Switch the alarm ___|D1 Church instrument with pipes|D2 May the ___ be with you|D3 Group of ships|A4 Internet stirrer, or a bridge-dweller|D4 Turn on the ___ for water|D5 Showed the way|A6 Say yes to|A7 Walked up and down nervously|A8 Fishing gear, or a tennis-court divider
+1|A1 "Time to ___ up!"|D1 Harsh, dazzling light|D2 Gobbled up|D3 Had a go at|A4 It rings before you're ready|D4 Curve, like a rainbow|D5 Floor cleaner with a long handle|A6 Proportion, like 2:1|A7 Move slowly and quietly|A8 Finish
+2|A1 "Simon ___"|D1 Better than great, informally|D2 More than enough|D3 Give way, like a road sign|A4 Hot and sticky, weather-wise|D4 Centre of activity|D5 Not wet|A6 Top bunk, compared to the lower|A7 Tummy|A8 Colour of a stop light
+3|A1 Final|D1 Elevator, in Britain|D2 Book of maps|D3 Range of a project|D4 Number after two|A5 Like a mosquito bite|D6 3 feet|A7 Plants of a region|A8 Thin candle|A9 Gardener's packet item
+4|A1 Do something, or part of a play|D1 Steer clear of|D2 Ship's load|D3 Snug, like jeans|A4 Be of use: "to no ___"|D4 How old you are|D5 Allow|A6 Deep valley, or eat greedily|A7 One more than seven|A8 Full stop
+5|A1 Spotted|D1 Nose cavity that gets blocked with a cold|D2 Corner measurement, in degrees|D3 Least good|A4 Small, or a mine worker|D4 It shows you the way|D5 Bread grain|A6 Cross|A7 Heartbeat you can feel at the wrist|A8 Ready, ___, go!
+6|A1 Have to|D1 Tropical fruit with a big stone|D2 Beneath|D3 Part of a play, or a view|D4 Message on your phone|A5 Move to music|D5 Old phone feature you turned|A6 List at the back of a book|A7 Secret ___ (spy)|A8 Body of traditional stories
+7|A1 Halt|D1 Slow-cooked hearty dish|D2 Poison made by a living thing|D3 Rust is one, chemically|D4 Heaps|A5 Poisonous|D6 Hundredth of a dollar|A7 Banishment from home|A8 Make broader|A9 Bird's home
+8|A1 Average, or unkind|D1 Untidy state|D2 Go in|D3 Love deeply|D4 Courage, or a fibre in the body|A5 Finished|D6 Act, good or bad|A7 Shop|A8 Hand out food, or start a tennis point|A9 Tall marsh grass
+9|A1 Alarm ___ for 7:00|D1 Rugby huddle|D2 Bird of prey on many flags|D3 Believe in|A4 Winter neck warmer|D4 Tree's fluid|D5 Price for a service|A6 Have a row|A7 Heartbeat|A8 Came across
+10|A1 Can't find|D1 Not as much|D2 The ___ side|D3 Morning razor job|D4 Multiplied by|A5 Moral principle|D6 Penny|A7 Embarrassment|A8 Days in a week|A9 Have a lie-down
+11|A1 Pet that purrs|D1 Christmas song|D2 By yourself|D3 Measured with a stopwatch|A4 Legitimate|D4 Large tank, as for wine|D5 Father|A6 Pleasant smell, as of coffee|A7 Like abs after a workout|A8 Was in front
+12|A1 Male adult|D1 Removal van worker|D2 Great pain|D3 Hospital worker|A4 Mischievous rascal|D4 Get ___ of (throw away)|D5 Organ of sight|A6 Creamy white of piano keys|A7 Thick, like fog|A8 Grain for some bread
+13|A1 Sense by touching|D1 Picture border|D2 Consumed|D3 Something that happens|D4 Peer of the realm|A5 "Well done!" from the audience|D5 Grizzly or polar animal|A6 One who has breakfast|A7 Change, as a law|A8 Monthly payment for a flat
+14|A1 It rises in the east|D1 Winter neck warmer|D2 Say out loud|D3 Loud, like a busy street|A4 Film star|D4 Curved line|D5 Go bad|A6 Proportion|A7 Top of a hill or wave|A8 Cook in oil
+15|A1 Have to|D1 Large amount|D2 Cinema guide with a torch|D3 Backbone|D4 Nervous, or a verb form|A5 Tree with quaking leaves|D6 Require|A7 Gleam|A8 Taste, touch or smell|A9 Tall pond plant
+16|A1 Look after|D1 Rolled smoke|D2 Nimble|D3 Wash out with water|D4 Brink|A5 Stiff, not flexible|D5 Inflatable boat|A6 Getting older|A7 Untrue|A8 Oak or ash
+17|A1 Settle the bill|D1 Danger|D2 Green pond growth|D3 Not old|A4 Under|D4 Shopping holder|D5 Rainy|A6 Disagree|A7 Huge|A8 Limb
+18|A1 Brand ___|D1 Brother's or sister's daughter|D2 Otherwise|D3 Rainy|A4 Floor square|D4 Melody|A5 Visitor|D5 Became|A6 At one time|A7 Golf peg
+19|A1 Adult male|D1 Large painting on a wall|D2 Tiny particle|D3 At this moment|A4 Car, for short|D4 Region|A5 It flies from a bow|D5 Snake that bit Cleopatra|A6 Stitched line|A7 Mate
+20|A1 Path, or method|D1 Connected, like a network|D2 Lemon juice is one|D3 Still|A4 Small squeakers|D4 Flat-topped hill|A5 Worth|D5 Mother|A6 Second-hand|A7 Very angry
+21|A1 Large|D1 Noble lord|D2 Smooth creases|D3 Hair product|A4 Look after|D4 Superhero's cloak|A5 Festive song|D5 World ___ (football event)|A6 On top of|A7 Writing tool
+22|A1 It needs a parking space|D1 Seaside|D2 Limbs|D3 Gym repetition|A4 Aching|D4 Twinkler in the night sky|A5 Postage sticker|D5 Hot-tub resort|A6 Hand on, or succeed in an exam|A7 Painting or sculpture
+23|A1 24 hours|D1 Swimmer off the high board|D2 Last word of a prayer|D3 Japanese money|A4 Green citrus fruit|D4 Volcano's molten rock|A5 Safe place|D5 Very warm|A6 Kitchen appliance for baking|A7 Road surface goo
+24|A1 Large amount|D1 Bed sheets fabric|D2 Betting chances|D3 Morning brew|A4 Sea's rise and fall|D4 Black cab|A5 Black-and-white bamboo eater|D5 Notebook|A6 Chopping tools|A7 Loud noise
+25|A1 Make a request|D1 By yourself|D2 Was sung|D3 It opens a lock|A4 Crossword hint|D4 Burn slightly|A5 Fake|D5 In favour of|A6 Made a bell sound|A7 Metal-bearing rock
+26|A1 Go jogging|D1 Sticky tree sap|D2 Single item|D3 Sister in a convent|A4 List at a café|D4 Created|A5 Washbasin|D5 Place to sleep|A6 Change some text|A7 Fox's home
+27|A1 As well|D1 Piece of furniture with legs|D2 Just one|D3 Poem in praise of something|A4 Applause, or palm|D4 Sacred|A5 Of high rank|D5 Grab, informally|A6 Friend on your side|A7 Goodbye, informally
+28|A1 Not high|D1 Heavily loaded|D2 Finished|D3 Get married|A4 Say goodbye with your hand|D4 Clever|A5 Had sides|D5 Total|A6 App's person|A7 Gentlemen
+29|A1 In the past|D1 Building extension|D2 Well-behaved|D3 Be in debt|A4 White winter flakes|D4 Long story|A5 Paddled boat|D5 Pet that purrs|A6 Elderly|A7 Government charge
+30|A1 Rule made by Parliament|D1 Real, informally|D2 In the middle of|D3 Came first|A4 Short note|D4 Change position|A5 Sign in, online|D5 Science room|A6 Keen|A7 Wager
+31|A1 Big public vehicle|D1 Constructed|D2 Strong desire|D3 It rises every morning|A4 Wise teacher|D4 Craft adhesive|A5 Line up|D5 Limb|A6 Regulation|A7 Encountered
+32|A1 Plus|D1 Permit|D2 Agreement|D3 Father|A4 Tiny jumping pest|D4 Lose colour|A5 Leafy bowl|D5 Small drink|A6 Pop star, or hero|A7 Church bench
+33|A1 Pub counter|D1 Underneath|D2 On the summit of|D3 Jogged|A4 Greek letter, or test version|D4 Uncovered|A5 Hairdresser's shop|D5 Secret agent|A6 Stage object|A7 Evergreen tree
+34|A1 Fizzy drink, or burst|D1 Dinner dish|D2 "That hurts!"|D3 Animal companion|A4 Colour of the sky|D4 Admirer, from the French|A5 Respond|D5 Fishing stick|A6 Solemn promise|A7 Expected
+35|A1 Ocean|D1 Grab|D2 Not hard|D3 Had breakfast|A4 Rhythm|D4 Forehead feature|A5 Get up|D5 Tennis serve nobody touches|A6 Snug|A7 Female sheep
+36|A1 Period of history|D1 Before time|D2 Get up|D3 Picnic pest|A4 Conceited|D4 Travel permit|A5 Number one|D5 Small lie|A6 Small island|A7 Curved coastline
+37|A1 Path|D1 Make broader|D2 Region|D3 Japanese money|A4 Cable|D4 Walk through water|A5 Heavily loaded|D5 Part of your mouth|A6 Bright thought|A7 Writing tool
+38|A1 At this moment|D1 Courage|D2 Just|D3 Marry|A4 Inherited trait carrier|D4 Departed|A5 Planet Earth|D5 Spider's trap|A6 Jealousy|A7 Honey maker
+39|A1 As well|D1 Gently mock|D2 One time|D3 Poem of praise|A4 Post a letter|D4 Not fast|A5 Location|D5 Professional|A6 Got up|A7 Be in debt
+40|A1 24 hours|D1 Number from 0 to 9|D2 Sour substance|D3 But|A4 Little rodents|D4 Note|A5 Real, informally|D5 Fall behind|A6 Among|A7 Received
+41|A1 Make use of|D1 Of the city|D2 Trade for money|D3 Organ of sight|A4 Between black and white|D4 Handed over|A5 Thick wire|D5 Fish in fish and chips|A6 Egg-shaped|A7 Lion's home
+42|A1 Distant|D1 Deadly|D2 Chopping tools|D3 Get ___ of (bin)|A4 Black cab|D4 Story|A5 Given stars, like a film|D5 Cleaning cloth|A6 Sadly|A7 Hair product
+43|A1 Looked at|D1 Backbone|D2 Mum's sister|D3 Dry and mocking|A4 Spark to action|D4 Close|A5 Glossy|D5 Hot-tub resort|A6 Boat pushed with a pole|A7 Had lunch
+44|A1 Not new|D1 Small fruit for oil|D2 Not on time|D3 Hair colourant|A4 Potter's material|D4 Cat's nail|A5 The best of the best|D5 Age, period|A6 Speak wildly, or a party|A7 Wonder
+45|A1 Summit|D1 Thin candle|D2 Smell, in American spelling|D3 Animal companion|A4 Created|D4 Flat-topped hill|A5 Bus station|D5 Expected|A6 App's person|A7 Organ of hearing
+46|A1 Make a request|D1 Forward|D2 Posted|D3 It opens a lock|A4 Run away|D4 Costing nothing|A5 Opposite of what's expected|D5 Unwell|A6 Gave for a while|A7 Limb
+47|A1 Rule|D1 Not tight|D2 Dad's sister|D3 Dry and mocking|A4 Trip around|D4 Serving platter|A5 Sarcasm's cousin|D5 Unwell|A6 Final|A7 Strong cleaning chemical
+48|A1 Not many|D1 Lost colour|D2 Flat, or level|D3 Ball of cotton or notes|A4 Volcano's rock|D4 Be alive|A5 Had sides|D5 Cry|A6 Baking appliance|A7 Place to sleep
+49|A1 Plump|D1 Strong point|D2 Low singing voice|D3 Plaything|A4 Sport on horseback|D4 Small horse|A5 Four tens|D5 Small lie|A6 Inside|A7 Goodbye, informally

@@ -1,88 +1,109 @@
-// Smoke test: clicks through the whole demo in a headless phone-sized browser and fails on any page error.
-// Run: npm i -D playwright && npx playwright install chromium && node tests/smoke.js
-const path = require('path');
-const { chromium } = require('playwright');
-const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
-
-(async () => {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  const step = async (name, fn) => { await fn(); await page.waitForTimeout(250); console.log('ok  ', name); };
-  const on = async id => { const c = await page.evaluate(() => current); if (c !== id) throw new Error(`expected screen ${id}, got ${c}`); };
-
-  await page.goto(url);
-  await step('setup', async () => {
-    await on('s1'); await page.fill('#s1-name', 'Test'); await page.click('#s1-go');
-    await page.click('#s2-go'); await page.fill('#s3-in', 'Jack'); await page.click('#s3-form button'); await page.click('#s3-go'); await on('today');
-  });
-  await step('opens straight into the app with who is up', async () => {
-    if(!(await page.textContent('#up-count')).includes('in Team Hackathon')) throw new Error('who is up missing');
-  });
-  await step('crossword keeps your letters if you step out', async () => {
-    await page.click('[data-play=xw]'); await page.click('.key[data-k=Q]');
-    await page.click('#m3 [data-back]'); await on('today'); await page.click('[data-play=xw]');
-    const kept = await page.evaluate(() => X.letters.includes('Q')); if (!kept) throw new Error('crossword progress lost');
-    await page.click('#m3 [data-back]');
-  });
-  for (const k of [0, 1, 2]) await step('crossword ' + (k + 1) + ' typed in full', async () => {
-    await page.evaluate(k => { dayNum = () => k; S.done.xw = false; show('today'); }, k);
-    await page.click('[data-play=xw]');
-    const g = await page.evaluate(() => PUZ.grid.join(''));
-    for (let i = 0; i < 25; i++) { if (g[i] === '#') continue; await page.evaluate(i => { X.cur = i; }, i); await page.click(`.key[data-k=${g[i]}]`); }
-    await page.waitForTimeout(1300); await on('m4');
-  });
-  await step('solved screen shows the game leaderboard', async () => {
-    if (await page.isHidden('#c-lb')) throw new Error('game leaderboard missing'); await page.click('#b-backgames'); await on('today'); });
-  await step('Sunrise Sort moves a same-colour run together', async () => {
-    await page.click('[data-play=sort]');
-    await page.evaluate(() => { SO.j[6] = [2, 1, 1]; SO.j[7] = []; renderSort(); });
-    await page.click('[data-j="6"]'); await page.click('[data-j="7"]');
-    const r = await page.evaluate(() => [SO.j[6].join(), SO.j[7].join()]); if (r[0] !== '2' || r[1] !== '1,1') throw new Error('run did not move together: ' + r);
-    await page.click('#g1 [data-back]'); await on('today');
-  });
-  await step('Sunrise Sort (shortcut)', async () => { await page.click('[data-play=sort]'); await page.keyboard.press('Backquote'); await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames'); });
-  await step('Odd One Out played', async () => {
-    await page.click('[data-play=odd]');
-    for (let r = 0; r < 5; r++) { const at = await page.evaluate(() => OD.at); await page.click(`[data-o="${at}"]`); await page.waitForTimeout(350); }
-    await page.waitForTimeout(900); await on('m4'); await page.click('#b-backgames');
-  });
-  await step('Birdsong played', async () => {
-    await page.click("[data-play=bird]");
-    if (new Set(await page.evaluate(() => BD.seq)).size < 4) throw new Error('song should use all four birds');
-    for (let r = 1; r <= 6; r++) {
-      await page.waitForFunction(r => BD.round === r && !document.getElementById('g3-birds').classList.contains('wait'), r, { timeout: 10000 });
-      for (const b of await page.evaluate(() => BD.seq.slice(0, BD.len))) { await page.click(`[data-b="${b}"]`); await page.waitForTimeout(120); }
-      await page.waitForTimeout(900);
-    }
-    await on('m4'); if (!(await page.textContent('#c-lb')).includes('Birdsong')) throw new Error('game leaderboard missing'); await page.click('#b-backgames');
-  });
-  await step('Quick Maths played', async () => {
-    await page.click('[data-play=maths]');
-    const t = async v => { const i = await page.evaluate(v => QM.tiles.findIndex(t => !t.used && t.v === v), v); await page.click(`[data-t="${i}"]`); };
-    await t(25); await page.click('[data-op="×"]'); await t(9); await t(225); await page.click('[data-op="−"]'); await t(7);
-    await page.click('#g4-check'); await page.waitForTimeout(900); await on('m4');
-    if (!(await page.textContent('#c-lb')).includes('7 off')) throw new Error('maths should rank by distance from 211'); await page.click('#b-backgames'); await on('g5');
-  });
-  await step('a finished game is not replayed', async () => {
-    await page.click('#b-backgames').catch(()=>{}); await page.evaluate(() => show('today'));
-    const before = await page.evaluate(() => S.times.sort); await page.click('[data-play=sort]'); await on('today');
-    if (await page.evaluate(() => S.times.sort) !== before) throw new Error('time overwritten');
-    await page.evaluate(() => show('g5'));
-  });
-  await step('leaderboard and settings', async () => {
-    await page.click('[data-goto=l1]'); await on('l1'); await page.click('[data-per=week]'); if(!(await page.textContent('#lb-body')).toLowerCase().includes('pts')) throw new Error('week board missing'); await page.click('[data-seg=bygame]'); await page.click('[data-per=today]');
-    await page.click('[data-tab=me]'); await on('p1'); await page.click('#p-plus');
-  });
-  await step('progress survives a refresh', async () => { await page.reload(); await page.waitForTimeout(500); await on('today'); });
-  await step('start your day loops to a fresh morning', async () => {
-    await page.click('[data-goto=m6], [data-go=m6]').catch(async () => { await page.evaluate(() => show('m6')); });
-    await page.evaluate(() => show('m6'));
-    if (await page.isHidden('#m6 .weather')) throw new Error('weather missing on Start your day'); await page.click('#m6 [data-f=Calm]');
-    if (!(await page.evaluate(() => S.feeling === 'Calm'))) throw new Error('feeling not saved'); await page.click('#b-startday'); await page.waitForTimeout(1200); await on('today');
-  });
+/* Smoke test: two players on phones, a team made by one and joined by the other through the invite link,
+   every game played through the real UI. ntfy.sh is replaced by an in-memory fake so it runs offline.
+   Run: npx http-server or python3 -m http.server 8123 in the repo root, then: node tests/smoke.js [url] */
+const {chromium}=require('playwright');
+const URL_=process.argv[2]||'http://localhost:8123/';
+const topics={}; let seq=0;
+async function fakeNtfy(route){
+  const req=route.request(), u=new URL(req.url()), topic=u.pathname.split('/')[1];
+  if(req.method()==='POST'){ (topics[topic]=topics[topic]||[]).push({id:'m'+(++seq),time:Math.floor(Date.now()/1000)+seq,event:'message',message:req.postData()}); return route.fulfill({status:200,body:'{}',headers:{'access-control-allow-origin':'*'}}); }
+  const lines=(topics[topic]||[]).map(m=>JSON.stringify(m)).join('\n');
+  return route.fulfill({status:200,body:lines,headers:{'access-control-allow-origin':'*'}});
+}
+const errors=[]; let step=0;
+const ok=(cond,msg)=>{ step++; if(!cond){ console.error('FAIL '+step+': '+msg); process.exitCode=1; } else console.log('ok '+step+': '+msg); };
+async function phone(browser){
+  const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true});
+  await ctx.route(/ntfy\.sh/,fakeNtfy); await ctx.route(/fonts\.(googleapis|gstatic)|open-meteo/,r=>r.abort());
+  const p=await ctx.newPage(); p.on('pageerror',e=>errors.push(e.message)); return p;
+}
+const visible=(p,id)=>p.evaluate(id=>document.getElementById(id).classList.contains('on'),id);
+async function setup(p,name){
+  await p.fill('#s1-name',name); await p.click('#s1-go'); await p.waitForTimeout(400);
+  await p.click('#s2-go'); await p.waitForTimeout(400);
+}
+async function solveCrossword(p){
+  await p.click('#t-list [data-play="xw"]'); await p.waitForTimeout(400);
+  ok(await visible(p,'m3'),'crossword opens');
+  const grid=await p.evaluate(()=>PUZ.grid.join(''));
+  for(let i=0;i<25;i++){ if(grid[i]==='#') continue; await p.click(`.cell[data-i="${i}"]`); await p.click(`.key[data-k="${grid[i]}"]`); }
+  await p.waitForTimeout(1300);
+  ok(await visible(p,'m4'),'crossword solved screen');
+  await p.click('#b-backgames'); await p.waitForTimeout(400);
+}
+async function playOthers(p){
+  // Odd One Out: tap the odd tile each round
+  await p.click('#t-list [data-play="odd"]'); await p.waitForTimeout(400);
+  for(let r=0;r<5;r++){ const at=await p.evaluate(()=>OD.at); await p.click(`.otile[data-o="${at}"]`); await p.waitForTimeout(400); }
+  await p.waitForTimeout(500); ok(await visible(p,'m4'),'Odd One Out finished'); await p.click('#b-backgames'); await p.waitForTimeout(300);
+  // Quick Maths: one sum then submit
+  await p.click('#t-list [data-play="maths"]'); await p.waitForTimeout(400);
+  await p.click('.qt[data-t="0"]'); await p.click('.qop[data-op="×"]'); await p.click('.qt[data-t="1"]'); await p.click('#g4-check');
+  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Quick Maths submitted'); await p.click('#b-backgames'); await p.waitForTimeout(300);
+  // Birdsong: get the first round wrong on purpose after listening
+  await p.click('#t-list [data-play="bird"]'); await p.waitForTimeout(3200);
+  const seq=await p.evaluate(()=>BD.seq.slice(0,3));
+  for(const b of seq) await p.click(`.bird[data-b="${b}"]`);
+  await p.waitForTimeout(3600); const wrong=(await p.evaluate(()=>BD.seq[0])+1)%4; await p.click(`.bird[data-b="${wrong}"]`);
+  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Birdsong over'); ok((await p.textContent('#c-time')).includes('3 notes'),'Birdsong scored 3 notes'); await p.click('#b-backgames'); await p.waitForTimeout(300);
+  // Sunrise Sort: solve with a small search in the page
+  await p.click('#t-list [data-play="sort"]'); await p.waitForTimeout(400);
+  const path=await p.evaluate(()=>{ const key=s=>s.map(j=>j.join('')).join('|'); const done=s=>s.every(j=>!j.length||(j.length===4&&j.every(x=>x===j[0])));
+    const seen=new Set(); const q=[[SO.j.map(a=>a.slice()),[]]]; seen.add(key(q[0][0]));
+    while(q.length){ const [s,p]=q.shift(); if(done(s)) return p;
+      for(let i=0;i<8;i++){ const a=s[i]; if(!a.length) continue; for(let j=0;j<8;j++){ const b=s[j]; if(i===j||b.length>=4||(b.length&&b[b.length-1]!==a[a.length-1])) continue;
+        const n=s.map(x=>x.slice()), c=a[a.length-1]; let k=0; while(k<a.length&&a[a.length-1-k]===c) k++; k=Math.min(k,4-b.length); for(let t=0;t<k;t++) n[j].push(n[i].pop());
+        const kk=key(n); if(!seen.has(kk)){ seen.add(kk); q.push([n,[...p,[i,j]]]); } } } if(seen.size>300000) return null; } return null; });
+  ok(!!path,'Sunrise Sort has a solution ('+(path&&path.length)+' moves)');
+  for(const [i,j] of path){ await p.click(`.jar[data-j="${i}"]`); await p.click(`.jar[data-j="${j}"]`); }
+  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Sunrise Sort solved');
+  ok((await p.textContent('#b-backgames')).includes('See how you did'),'all five done');
+  await p.click('#b-backgames'); await p.waitForTimeout(500); ok(await visible(p,'g5'),'All done screen');
+}
+(async()=>{
+  const browser=await chromium.launch();
+  // Player A makes a team
+  const a=await phone(browser); await a.goto(URL_); await a.waitForTimeout(500);
+  ok(await visible(a,'s1'),'first open shows setup');
+  await setup(a,'Emily');
+  await a.fill('#s3-in','Early Birds'); await a.click('#s3-form button'); await a.waitForTimeout(600);
+  ok((await a.textContent('#s3-h'))==='Early Birds','team created');
+  const team=await a.evaluate(()=>TEAM); ok(/^[a-z0-9]{10}$/.test(team.code),'team code looks right');
+  await a.click('#s3-go'); await a.waitForTimeout(500);
+  ok(await visible(a,'today'),'lands on Today');
+  ok((await a.textContent('#t-no')).startsWith('#'),'puzzle number shown');
+  await solveCrossword(a);
+  ok(!(await a.isHidden('#t-streak')),'streak shows after a game');
+  // Player B opens the invite link
+  const b=await phone(browser); await b.goto(URL_+'?join='+team.code+'&team='+encodeURIComponent(team.name)); await b.waitForTimeout(500);
+  await setup(b,'Bob');
+  ok((await b.textContent('#s3-h'))==='You’re invited','invite screen');
+  await b.click('#s3-join'); await b.waitForTimeout(800);
+  ok((await b.textContent('#s3-h'))==='Early Birds','joined the team');
+  ok((await b.textContent('#s3-body')).includes('Emily'),'sees Emily in members');
+  await b.click('#s3-go'); await b.waitForTimeout(800);
+  ok((await b.textContent('#t-up')).includes('Emily'),'Who’s up shows Emily');
+  await solveCrossword(b);
+  ok((await b.textContent('#c-lb')).includes('Emily'),'crossword top 3 includes Emily');
+  // A sees B on the leaderboard and plays the rest
+  await a.click('#tabbar [data-tab="friends"]'); await a.waitForTimeout(1200);
+  ok((await a.textContent('#lb-body')).includes('Bob'),'Emily sees Bob on the leaderboard');
+  await a.click('[data-per="week"]'); await a.waitForTimeout(300); ok((await a.textContent('#lb-body')).includes('points'),'week view');
+  await a.click('[data-seg="bygame"]'); await a.waitForTimeout(300); ok((await a.textContent('#lb-body')).includes('Quick Maths'),'week by game');
+  await a.click('#tabbar [data-tab="today"]'); await a.waitForTimeout(300);
+  await playOthers(a);
+  await a.click('#g5 [data-goto="m6"]'); await a.waitForTimeout(500); ok(await visible(a,'m6'),'Start your day');
+  await a.click('#b-startday'); await a.waitForTimeout(1200); ok(await visible(a,'today'),'back to Today after Start my day');
+  ok((await a.textContent('#t-list')).includes('New puzzles in'),'shows countdown to tomorrow');
+  // word of the day quiz
+  await a.click('#t-list [data-go="m2a"]'); await a.waitForTimeout(300);
+  const yw=await a.evaluate(()=>quizFor().y[0]); await a.click(`.opt[data-w="${yw}"]`); ok(await a.evaluate(()=>S.quiz),'word quiz answered');
+  await a.click('#w-done'); await a.waitForTimeout(300);
+  // refresh keeps progress
+  await a.reload(); await a.waitForTimeout(600);
+  ok(await visible(a,'today'),'reload opens Today'); ok((await a.textContent('#t-count')).startsWith('5 of 5'),'progress kept after reload');
+  // settings
+  await a.click('#tabbar [data-tab="me"]'); await a.waitForTimeout(300); ok((await a.textContent('#p-team'))==='Early Birds','settings shows team');
+  ok(errors.length===0,'no page errors'+(errors.length?': '+errors.join(' | '):''));
   await browser.close();
-  if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1); }
-  console.log('All good');
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e=>{ console.error(e); process.exit(1); });
