@@ -593,6 +593,14 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
 .podium b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podium small{font-size:12px;color:var(--mute);font-weight:700}
 .qzwait{text-align:center;color:var(--mute);font-weight:700;margin-top:14px}
 .addrow.qj input{text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+/* ---- Draw your Dawnling ---- */
+.drawwrap{position:relative;margin-top:14px;border:var(--bd);border-radius:22px;background:#fff;box-shadow:var(--sh);aspect-ratio:1;overflow:hidden}
+.drawwrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.drhint{position:absolute;inset:0;display:grid;place-items:center;color:rgba(36,18,58,.3);font-weight:700;pointer-events:none;font-size:18px}
+.drprev{position:absolute;right:8px;bottom:8px;width:96px;height:96px;border:var(--bd);border-radius:18px;background:var(--card);display:grid;place-items:center;pointer-events:none;text-align:center;font-size:11px;font-weight:700;color:var(--mute);padding:4px}
+.drprev svg{width:100%;height:100%}
+#dr-use:disabled{opacity:.45}
+.drhint[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -719,10 +727,20 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
     <div class="petname"><input id="pet-name" maxlength="12" aria-label="Your Dawnling’s name" autocomplete="off"><span class="lvl" id="pet-lv"></span></div>
     <p class="sub" id="pet-mood" style="text-align:center"></p>
     <div class="card petprog"><div class="hd"><b id="pet-next"></b><small id="pet-st"></small></div><div class="pbar"><i id="pet-bar"></i></div></div>
+    <button class="btn ghost tap" data-draw="pet" style="min-height:46px;margin-top:12px;font-size:16px">✏️ Draw your own Dawnling</button>
     <div class="seg" id="pet-tabs"><button class="on" data-slot="hat">Head</button><button data-slot="eyes">Eyes</button><button data-slot="hold">Holding</button><button data-slot="col">Colour</button></div>
     <div class="wardrobe" id="pet-items"></div>
     <p class="mute" style="font-size:12px;text-align:center;margin-top:14px">Keep your streak going and your Dawnling gets smarter. Miss a day and it nods off.</p>
     <div style="height:30px;flex:none"></div>
+  </section>
+
+  <!-- Draw your Dawnling -->
+  <section class="screen" id="draw" aria-label="Draw your Dawnling">
+    <div class="topbar"><button class="back tap" id="dr-back" data-back="pet" aria-label="Back">←</button><h3 class="gt">Draw your Dawnling</h3><span style="width:44px;flex:none"></span></div>
+    <p class="gsub">Draw its body shape. Ears, horns, spikes and bumps all count. Daybreak tidies it up and gives it a face.</p>
+    <div class="drawwrap"><canvas id="dr-c" width="600" height="600" aria-label="Drawing area"></canvas><p class="drhint" id="dr-hint">Draw here</p><div class="drprev" id="dr-prev"></div></div>
+    <div class="row3"><button class="btn ghost tap" id="dr-undo">Undo</button><button class="btn ghost tap" id="dr-clear">Clear</button><button class="btn tap" id="dr-use">Use this</button></div>
+    <button class="linkish" id="dr-round" style="margin-top:12px;align-self:center">Use the classic round shape</button>
   </section>
 
   <!-- Quiz room: live group quiz -->
@@ -829,7 +847,7 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
   <section class="screen" id="s2" aria-label="Make it yours">
     <div class="steps" id="s2-steps"><i class="done"></i><i class="on"></i><i></i></div>
     <h1>Make it yours</h1>
-    <div class="card pfp" style="margin-top:14px"><div class="big" id="s2-pic">C</div><div><b>Profile picture</b><div class="swatches" id="s2-sw"></div></div></div>
+    <div class="card pfp" style="margin-top:14px"><div class="big" id="s2-pic">C</div><div><b>Your Dawnling</b><div class="swatches" id="s2-sw"></div><button class="linkish" data-draw="s2" style="font-size:14px;margin-top:6px">✏️ Draw your own</button></div></div>
     <p class="caps mute" style="margin-top:16px;font-size:12px">Your games</p>
     <div class="card" style="padding:4px 16px;margin-top:8px" id="s2-games"></div>
     <p class="caps mute" style="margin-top:16px;font-size:12px">Morning habits to tick off</p>

@@ -869,11 +869,20 @@ const PET_LEVELS=[
   {d:30,n:'Professor',say:'Let me consult my notes.'},
   {d:60,n:'Genius',say:'E = mc², obviously.'},
 ];
+/* how each item is earned: a number = that streak, {g,n} = play that game n times, {days} = play on that many days */
 const PET_ITEMS={
-  hat:[['none','Nothing',0],['sprout','Sprout',1],['beanie','Beanie',3],['phones','Headphones',5],['cap','Grad cap',14],['wizard','Wizard hat',30],['bulb','Big idea',60]],
-  eyes:[['none','Nothing',0],['round','Round glasses',3],['square','Smart specs',7],['goggles','Lab goggles',21],['monocle','Monocle',30]],
-  hold:[['none','Nothing',0],['pencil','Pencil',2],['book','Book',7],['coffee','Coffee',10],['flask','Flask',21],['trophy','Trophy',45]],
+  hat:[['none','Nothing',0],['sprout','Sprout',1],['beanie','Beanie',3],['phones','Headphones',{g:'bird',n:5}],['cap','Grad cap',14],['wizard','Wizard hat',30],['bulb','Big idea',60]],
+  eyes:[['none','Nothing',0],['round','Round glasses',{g:'xw',n:5}],['square','Smart specs',{g:'sudo',n:5}],['goggles','Lab goggles',{g:'odd',n:5}],['monocle','Monocle',{g:'maths',n:10}]],
+  hold:[['none','Nothing',0],['pencil','Pencil',{g:'xw',n:3}],['book','Book',{g:'ana',n:5}],['coffee','Coffee',{days:10}],['flask','Flask',{g:'sort',n:10}],['trophy','Trophy',45]],
 };
+const PLAYS={xw:'Solve',sudo:'Solve',ana:'Solve',sort:'Solve',bird:'Play',odd:'Play',maths:'Play'};
+const PLURAL={xw:'crosswords',sudo:'Sudokus',ana:'Anagrams',sort:'Sunrise Sorts',bird:'Birdsong',odd:'Odd One Out',maths:'Quick Maths'};
+function playCounts(){ const c={days:0}; Object.values(HIST).forEach(d=>{ c.days++; for(const g in d) c[g]=(c[g]||0)+1; }); return c; }
+function ruleMet(rule,c=playCounts()){ return typeof rule==='number'?BEST>=rule:rule.days?c.days>=rule.days:(c[rule.g]||0)>=rule.n; }
+function ruleText(rule){ return typeof rule==='number'?rule+' day streak':rule.days?'Play on '+rule.days+' days':PLAYS[rule.g]+(['bird','odd','maths'].includes(rule.g)?' '+PLURAL[rule.g]+' '+rule.n+' times':' '+rule.n+' '+PLURAL[rule.g]); }
+function ruleLeft(rule,c=playCounts()){ return typeof rule==='number'?'':rule.days?` (${c.days}/${rule.days})`:` (${c[rule.g]||0}/${rule.n})`; }
+const unlockedIds=()=>{ const c=playCounts(); return Object.values(PET_ITEMS).flat().filter(x=>ruleMet(x[2],c)).map(x=>x[0]); };
+function favGame(){ const c=playCounts(); let best=null; GAMES.forEach(g=>{ if((c[g.id]||0)>=3&&(!best||c[g.id]>c[best])) best=g.id; }); return best; }
 const PET_MOODS=['egg','happy','hungry','sleepy'];
 let PET={name:'Pip',hat:'none',eyes:'none',hold:'none',...store.get('daybreak-pet',{})};
 let BEST=store.get('daybreak-best',0);
@@ -882,13 +891,23 @@ const petLevelFor=d=>{ let l=0; PET_LEVELS.forEach((L,i)=>{ if(d>=L.d) l=i; }); 
 function petState(){ const hatched=Object.keys(HIST).length>0, st=streak(), today=!!HIST[TODAY], yest=!!HIST[keyAgo(1)];
   const mood=!hatched?'egg':today?'happy':yest?'hungry':'sleepy';
   return {mood,lv:hatched?Math.max(1,petLevelFor(st)):0,st}; }
-const myPet=()=>{ const s=petState(); return {h:PET.hat,e:PET.eyes,o:PET.hold,l:s.lv,md:s.mood}; };
+const myPet=()=>{ const s=petState(), a={h:PET.hat,e:PET.eyes,o:PET.hold,l:s.lv,md:s.mood,f:favGame()}; if(shapeOk(PET.shape)) a.b=PET.shape; return a; };
 const itemOk=(slot,id)=>PET_ITEMS[slot].some(x=>x[0]===id);
 function cleanPet(a){ if(!a||typeof a!=='object') return null; const l=Math.min(6,Math.max(0,Math.floor(+a.l||0)));
-  return {h:itemOk('hat',a.h)?a.h:'none',e:itemOk('eyes',a.e)?a.e:'none',o:itemOk('hold',a.o)?a.o:'none',l,md:PET_MOODS.includes(a.md)?a.md:'happy'}; }
-function bumpBest(){ const st=streak(); if(st>BEST){ const before=BEST; BEST=st; store.set('daybreak-best',BEST);
-  const fresh=Object.values(PET_ITEMS).flat().filter(x=>x[2]>before&&x[2]<=BEST); const lv=PET_LEVELS.find(L=>L.d>before&&L.d<=BEST&&L.d>1);
-  if(fresh.length||lv) setTimeout(()=>toast(lv?esc(PET.name)+' is now a '+lv.n+'!':'New for '+PET.name+': '+fresh.map(x=>x[1]).join(', ')),2600); } }
+  return {h:itemOk('hat',a.h)?a.h:'none',e:itemOk('eyes',a.e)?a.e:'none',o:itemOk('hold',a.o)?a.o:'none',l,md:PET_MOODS.includes(a.md)?a.md:'happy',f:GAME_NAME[a.f]?a.f:null,b:shapeOk(a.b)?a.b:null}; }
+function bumpBest(){ const st=streak(), before=BEST; if(st>BEST){ BEST=st; store.set('daybreak-best',BEST); }
+  const had=store.get('daybreak-unlocked',null), now=unlockedIds(); store.set('daybreak-unlocked',now);
+  const fresh=had?Object.values(PET_ITEMS).flat().filter(x=>now.includes(x[0])&&!had.includes(x[0])&&x[0]!=='none'):[], lv=PET_LEVELS.find(L=>L.d>before&&L.d<=BEST&&L.d>1);
+  if(fresh.length||lv) setTimeout(()=>toast(lv?PET.name+' is now a '+lv.n+'!':'New for '+PET.name+': '+fresh.map(x=>x[1]).join(', ')),2600); }
+/* a small mark on the belly for the game you play most */
+function favMark(f){ const k=`stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return '<g opacity=".8" transform="translate(0 4)">'+({xw:`<rect x="45" y="70" width="10" height="10" ${k}/><path d="M50 70v10M45 75h10" ${k}/><rect x="45" y="70" width="5" height="5" fill="${INK}"/>`,
+    sudo:`<text x="50" y="80" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}" font-family="sans-serif">6</text>`,
+    ana:`<text x="50" y="80" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}" font-family="sans-serif">A</text>`,
+    bird:`<path d="M48 79V70l6-1.5v8.5" ${k}/><circle cx="46.5" cy="79" r="2" fill="${INK}"/><circle cx="52.5" cy="77" r="2" fill="${INK}"/>`,
+    maths:`<path d="M50 70v10M45 75h10" ${k} stroke-width="2.4"/>`,
+    odd:`<path d="M44 75q6-6 12 0q-6 6-12 0z" ${k}/><circle cx="50" cy="75" r="1.8" fill="${INK}"/>`,
+    sort:`<circle cx="46" cy="78" r="2.2" fill="${INK}"/><circle cx="50" cy="74" r="2.2" fill="${INK}"/><circle cx="54" cy="70" r="2.2" fill="${INK}"/>`}[f]||'')+'</g>'; }
 /* drawn on a 100x100 grid; the body sits low so hats fit on top */
 const INK='#24123a';
 function petSVG(a,c){
@@ -902,8 +921,12 @@ function petSVG(a,c){
   if(L>=6) s+=`<path d="M80 22l1.4-4 1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
   // feet, body, belly, cheeks
   s+=`<ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/>`;
-  s+=`<ellipse cx="50" cy="64" rx="${27+L}" ry="${26+L*.4}" fill="${c}" ${st}/><ellipse cx="50" cy="74" rx="15" ry="11" fill="#fff" opacity=".35"/>`;
-  if(a.h==='none'&&L<=2) s+=`<path d="M49 39q-6-9 2-12q-1 5 4 7" fill="none" ${st} stroke-width="2.5"/>`;
+  const geo=a.b?bodyGeo(a.b,L):null, top=geo?geo.top:64-(26+L*.4), dy=(top-38).toFixed(1);
+  if(geo) s=s.replace(/<ellipse cx="40" cy="91"[^>]*\/><ellipse cx="60" cy="91"[^>]*\/>/,`<g transform="translate(0 ${(geo.bottom-89).toFixed(1)})"><ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/></g>`);
+  s+=geo?`<path d="${geo.d}" fill="${c}" ${st}/>`:`<ellipse cx="50" cy="64" rx="${27+L}" ry="${26+L*.4}" fill="${c}" ${st}/>`;
+  s+=`<ellipse cx="50" cy="74" rx="15" ry="11" fill="#fff" opacity=".35"/>`;
+  if(a.f&&L>=2) s+=favMark(a.f);
+  if(a.h==='none'&&L<=2) s+=`<path d="M49 ${(+top+2).toFixed(1)}q-6-9 2-12q-1 5 4 7" fill="none" ${st} stroke-width="2.5"/>`;
   s+=`<circle cx="33" cy="67" r="4" fill="#f0508a" opacity=".45"/><circle cx="67" cy="67" r="4" fill="#f0508a" opacity=".45"/>`;
   // eyes and mouth by mood
   if(md==='happy') s+=`<path d="M37 60q4-6 8 0M55 60q4-6 8 0" fill="none" ${st}/><path d="M44 68q6 6 12 0" fill="none" ${st}/>`;
@@ -915,13 +938,15 @@ function petSVG(a,c){
   else if(a.e==='square') s+=`<rect x="31" y="53" width="18" height="13" rx="3" ${lens} ${st} stroke-width="2.5"/><rect x="51" y="53" width="18" height="13" rx="3" ${lens} ${st} stroke-width="2.5"/><path d="M49 58h2M31 57l-6-2M69 57l6-2" ${st} stroke-width="2.5"/>`;
   else if(a.e==='goggles') s+=`<path d="M22 58h56" stroke="${INK}" stroke-width="5"/><circle cx="41" cy="59" r="9.5" fill="#9fe3ff" fill-opacity=".6" ${st}/><circle cx="59" cy="59" r="9.5" fill="#9fe3ff" fill-opacity=".6" ${st}/>`;
   else if(a.e==='monocle') s+=`<circle cx="59" cy="59" r="9" ${lens} ${st} stroke-width="2.5"/><path d="M66 64q8 10 0 22" fill="none" stroke="#ffc531" stroke-width="2"/>`;
-  // headwear
+  // headwear, sitting on top of the body
+  s+=`<g transform="translate(0 ${dy})">`;
   if(a.h==='sprout') s+=`<path d="M50 39v-11" ${st}/><path d="M50 30q-13-1-14-11q12 0 14 11z" fill="#3bc9a0" ${st} stroke-width="2.5"/><path d="M50 28q11-4 13-13q-13 1-13 13z" fill="#3bc9a0" ${st} stroke-width="2.5"/>`;
   else if(a.h==='beanie') s+=`<path d="M24 50q0-25 26-25t26 25z" fill="#f0508a" ${st}/><rect x="22" y="45" width="56" height="9" rx="4.5" fill="#fff6ec" ${st}/><circle cx="50" cy="22" r="5" fill="#fff6ec" ${st}/>`;
   else if(a.h==='phones') s+=`<path d="M21 62q0-35 29-35t29 35" fill="none" stroke="${INK}" stroke-width="4.5"/><rect x="14" y="54" width="12" height="18" rx="5" fill="#ff5b1f" ${st}/><rect x="74" y="54" width="12" height="18" rx="5" fill="#ff5b1f" ${st}/>`;
   else if(a.h==='cap') s+=`<path d="M34 37v8q16 7 32 0v-8" fill="${INK}"/><path d="M50 22l31 11-31 11-31-11z" fill="${INK}" ${st} stroke-width="2"/><path d="M79 33v15" stroke="#ffc531" stroke-width="2.5"/><circle cx="79" cy="49" r="3.2" fill="#ffc531"/>`;
   else if(a.h==='wizard') s+=`<path d="M29 43l21-39 21 39z" fill="#9b7bff" ${st}/><path d="M23 43h54" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M47 22l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5z" fill="#ffc531"/><circle cx="57" cy="33" r="2" fill="#ffc531"/>`;
   else if(a.h==='bulb') s+=`<path d="M50 3v-0M33 10l-5-4M67 10l5-4M30 19h-6M70 19h6" ${st} stroke-width="2.5"/><circle cx="50" cy="18" r="10" fill="#ffc531" ${st}/><rect x="45" y="27" width="10" height="7" rx="2" fill="#fff6ec" ${st} stroke-width="2.5"/>`;
+  s+='</g>';
   // something to hold
   if(a.o==='pencil') s+=`<g transform="rotate(-30 82 76)"><rect x="78" y="58" width="9" height="28" fill="#ffc531" ${st} stroke-width="2.5"/><path d="M78 86l4.5 8 4.5-8z" fill="#fff6ec" ${st} stroke-width="2.5"/><rect x="78" y="53" width="9" height="6" fill="#f0508a" ${st} stroke-width="2.5"/></g>`;
   else if(a.o==='book') s+=`<rect x="62" y="70" width="30" height="21" rx="2" fill="#3d6cf0" ${st} stroke-width="2.5"/><path d="M77 70v21" ${st} stroke-width="2"/><path d="M66 76h7M66 81h7" stroke="#fff" stroke-width="2"/>`;
@@ -954,17 +979,58 @@ function renderPet(){
   document.querySelectorAll('#pet-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.slot===petSlot));
   if(petSlot==='col'){ $('pet-items').innerHTML=SWATCH.map((c,i)=>`<button class="witem sw tap${i===myColor?' on':''}" data-col="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===myColor}"><i style="background:${c}"></i></button>`).join(''); return; }
   const key={hat:'h',eyes:'e',hold:'o'}[petSlot], base={...myPet(),md:'happy',l:Math.max(1,s.lv)};
-  $('pet-items').innerHTML=PET_ITEMS[petSlot].map(([id,name,d])=>{ const locked=BEST<d, on=PET[petSlot]===id;
-    return `<button class="witem tap${on?' on':''}${locked?' locked':''}" data-item="${id}" aria-pressed="${on}" ${locked?`aria-label="${name}, unlocks at a ${d} day streak"`:''}><span class="pic">${petSVG({...base,[key]:id},SWATCH[myColor])}</span>${name}${locked?`<small>🔒 ${d} day streak</small>`:''}</button>`; }).join(''); }
+  const cnt=playCounts();
+  $('pet-items').innerHTML=PET_ITEMS[petSlot].map(([id,name,rule])=>{ const locked=!ruleMet(rule,cnt), on=PET[petSlot]===id;
+    return `<button class="witem tap${on?' on':''}${locked?' locked':''}" data-item="${id}" aria-pressed="${on}" ${locked?`aria-label="${name}. ${ruleText(rule)} to unlock"`:''}><span class="pic">${petSVG({...base,[key]:id},SWATCH[myColor])}</span>${name}${locked?`<small>🔒 ${ruleText(rule)}${ruleLeft(rule,cnt)}</small>`:''}</button>`; }).join(''); }
 SCREEN_HOOKS.pet=renderPet;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pet]'); if(b){ $('pet-back').dataset.back=b.dataset.pet; show('pet'); } });
 $('pet-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-slot]'); if(b){ petSlot=b.dataset.slot; renderPet(); } });
 $('pet-items').addEventListener('click',e=>{ const c=e.target.closest('[data-col]'); if(c){ myColor=+c.dataset.col; save(); renderPet(); return; }
   const b=e.target.closest('[data-item]'); if(!b) return; const it=PET_ITEMS[petSlot].find(x=>x[0]===b.dataset.item);
-  if(BEST<it[2]){ anim(b,'shake'); toast('Reach a '+it[2]+' day streak to unlock '+it[1]); return; }
+  if(!ruleMet(it[2])){ anim(b,'shake'); toast(ruleText(it[2])+' to unlock '+it[1]); return; }
   PET[petSlot]=it[0]; store.set('daybreak-pet',PET); liveSoon(); renderPet(); anim($('pet-big'),'pop'); });
 $('pet-name').addEventListener('change',()=>{ PET.name=clean($('pet-name').value,12)||'Pip'; store.set('daybreak-pet',PET); renderPet(); });
 $('pet-name').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('pet-name').blur(); });
+
+/* ---------- Draw your Dawnling: your sketch becomes its body, tidied into Daybreak's style ---------- */
+const SHAPE_N=24;
+function shapeFromStrokes(strokes){ // strokes in a 600x600 box -> 24 radii (45..100), or null if too small
+  const pts=[]; strokes.forEach(s=>{ for(let i=0;i<s.length;i++){ pts.push(s[i]); if(i){ const [x0,y0]=s[i-1],[x1,y1]=s[i], n=Math.ceil(Math.hypot(x1-x0,y1-y0)/4); for(let k=1;k<n;k++) pts.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]); } } });
+  if(pts.length<6) return null;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  if(x1-x0<90&&y1-y0<90) return null;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2, R=Array(SHAPE_N).fill(0);
+  pts.forEach(([x,y])=>{ const k=((Math.round(Math.atan2(y-cy,x-cx)/(2*Math.PI)*SHAPE_N)%SHAPE_N)+SHAPE_N)%SHAPE_N, d=Math.hypot(x-cx,y-cy); if(d>R[k]) R[k]=d; });
+  for(let k=0;k<SHAPE_N;k++) if(!R[k]){ let a=1,b=1; while(!R[(k-a+SHAPE_N)%SHAPE_N]&&a<SHAPE_N) a++; while(!R[(k+b)%SHAPE_N]&&b<SHAPE_N) b++; R[k]=(R[(k-a+SHAPE_N)%SHAPE_N]*b+R[(k+b)%SHAPE_N]*a)/(a+b); }
+  const S=R.map((r,k)=>(R[(k+SHAPE_N-1)%SHAPE_N]+2*r+R[(k+1)%SHAPE_N])/4), mx=Math.max(...S);
+  return S.map(r=>Math.round(Math.max(.45,r/mx)*100)); }
+const shapeOk=b=>Array.isArray(b)&&b.length===SHAPE_N&&b.every(v=>Number.isInteger(v)&&v>=45&&v<=100);
+function bodyGeo(b,L){ const P=b.map((r,k)=>{ const a=k/SHAPE_N*2*Math.PI; return [Math.cos(a)*r,Math.sin(a)*r]; });
+  const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]), w=Math.max(...xs)-Math.min(...xs), h=Math.max(...ys)-Math.min(...ys), sc=Math.min(58/w,56/h)*(1+L*.015);
+  const mx=(Math.max(...xs)+Math.min(...xs))/2, my=(Math.max(...ys)+Math.min(...ys))/2, Q=P.map(([x,y])=>[50+(x-mx)*sc,64+(y-my)*sc]), n=Q.length, f=v=>v.toFixed(1);
+  let d=`M${f(Q[0][0])} ${f(Q[0][1])}`;
+  for(let i=0;i<n;i++){ const p0=Q[(i-1+n)%n],p1=Q[i],p2=Q[(i+1)%n],p3=Q[(i+2)%n];
+    d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`; }
+  return {d:d+'Z',top:Math.min(...Q.map(q=>q[1])),bottom:Math.max(...Q.map(q=>q[1]))}; }
+let DR={strokes:[],cur:null,from:'pet'};
+function drawCanvas(){ const c=$('dr-c'), g=c.getContext('2d'); g.clearRect(0,0,600,600);
+  g.setLineDash([14,14]); g.strokeStyle='rgba(36,18,58,.18)'; g.lineWidth=4; g.beginPath(); g.arc(300,320,200,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+  g.strokeStyle=INK; g.lineWidth=12; g.lineCap='round'; g.lineJoin='round';
+  DR.strokes.forEach(s=>{ g.beginPath(); s.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); if(s.length===1) g.lineTo(s[0][0]+.1,s[0][1]); g.stroke(); });
+  const b=DR.strokes.length?shapeFromStrokes(DR.strokes):null; DR.shape=b;
+  $('dr-prev').innerHTML=b?petSVG({...myPet(),b,md:'happy',l:Math.max(1,petState().lv)},SWATCH[myColor]):'<span>Your Dawnling shows up here</span>';
+  $('dr-use').disabled=!b; $('dr-hint').hidden=!!DR.strokes.length; }
+function openDraw(from){ DR={strokes:[],cur:null,from}; $('dr-back').dataset.back=from; show('draw'); }
+SCREEN_HOOKS.draw=drawCanvas;
+(function(){ const c=$('dr-c'), at=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*600]; };
+  c.addEventListener('pointerdown',e=>{ e.preventDefault(); c.setPointerCapture&&c.setPointerCapture(e.pointerId); DR.cur=[at(e)]; DR.strokes.push(DR.cur); drawCanvas(); });
+  c.addEventListener('pointermove',e=>{ if(!DR.cur) return; const p=at(e), q=DR.cur[DR.cur.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>3){ DR.cur.push(p); drawCanvas(); } });
+  const end=()=>{ DR.cur=null; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end); })();
+$('dr-clear').onclick=()=>{ DR.strokes=[]; drawCanvas(); };
+$('dr-undo').onclick=()=>{ DR.strokes.pop(); drawCanvas(); };
+$('dr-use').onclick=()=>{ if(!DR.shape){ toast('Draw a bit bigger'); return; } PET.shape=DR.shape; store.set('daybreak-pet',PET); liveSoon(); toast('Say hello to '+PET.name+'!'); show(DR.from); };
+$('dr-round').onclick=()=>{ delete PET.shape; store.set('daybreak-pet',PET); liveSoon(); toast('Back to the classic round shape'); show(DR.from); };
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-draw]'); if(b) openDraw(b.dataset.draw); });
 
 /* ---------- Music picker: five generated tracks, all light and upbeat ---------- */
 const TRACKS=[

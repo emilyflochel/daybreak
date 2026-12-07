@@ -131,6 +131,14 @@ async function playOthers(p){
   await a.click('.witem[data-item="cap"]'); ok(await a.evaluate(()=>PET.hat==='sprout'),'locked item stays locked');
   await a.click('#pet-tabs [data-slot="col"]'); await a.click('.witem[data-col="2"]'); ok(await a.evaluate(()=>myColor===2),'colour changes');
   await a.fill('#pet-name','Nova'); await a.press('#pet-name','Enter'); await a.waitForTimeout(200); ok(await a.evaluate(()=>PET.name==='Nova'),'can rename the Dawnling');
+  // draw your own: a cat-like outline becomes the body
+  await a.click('[data-draw="pet"]'); await a.waitForTimeout(400); ok(await visible(a,'draw'),'drawing screen opens');
+  const box=await a.locator('#dr-c').boundingBox(), sc=box.width/600;
+  const pts=[[150,250],[170,110],[240,200],[360,200],[430,110],[450,250],[470,380],[400,480],[300,500],[200,480],[130,380],[150,250]];
+  await a.mouse.move(box.x+pts[0][0]*sc,box.y+pts[0][1]*sc); await a.mouse.down(); for(const [x,y] of pts.slice(1)) await a.mouse.move(box.x+x*sc,box.y+y*sc,{steps:4}); await a.mouse.up();
+  ok(await a.evaluate(()=>!!DR.shape&&document.querySelector('#dr-prev svg')!==null),'sketch turns into a live preview');
+  await a.click('#dr-use'); await a.waitForTimeout(400); ok(await a.evaluate(()=>shapeOk(PET.shape)&&current==='pet'),'drawn shape saved');
+  ok(await a.evaluate(()=>myPet().b&&myPet().f!==undefined),'shape and favourite game go to teammates');
   await a.click('#pet-back'); await a.waitForTimeout(300);
   // music picker
   await a.click('#p-mpick'); await a.waitForTimeout(300); await a.click('.track[data-track="lofi"]'); await a.waitForTimeout(600);
