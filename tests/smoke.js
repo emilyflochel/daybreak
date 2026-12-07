@@ -7,7 +7,6 @@ const topics={}; let seq=0;
 async function fakeNtfy(route){
   const req=route.request(), u=new URL(req.url()), topic=u.pathname.split('/')[1];
   if(req.method()==='POST'){ (topics[topic]=topics[topic]||[]).push({id:'m'+(++seq),time:Math.floor(Date.now()/1000)+seq,event:'message',message:req.postData()}); return route.fulfill({status:200,body:'{}',headers:{'access-control-allow-origin':'*'}}); }
-  if(u.pathname.endsWith('/sse')) return route.fulfill({status:200,body:'retry: 300\n\n'+(topics[topic]||[]).map(m=>'data: '+JSON.stringify(m)+'\n\n').join(''),headers:{'access-control-allow-origin':'*','content-type':'text/event-stream'}});
   const lines=(topics[topic]||[]).map(m=>JSON.stringify(m)).join('\n');
   return route.fulfill({status:200,body:lines,headers:{'access-control-allow-origin':'*'}});
 }
@@ -57,26 +56,8 @@ async function playOthers(p){
         const kk=key(n); if(!seen.has(kk)){ seen.add(kk); q.push([n,[...p,[i,j]]]); } } } if(seen.size>300000) return null; } return null; });
   ok(!!path,'Sunrise Sort has a solution ('+(path&&path.length)+' moves)');
   for(const [i,j] of path){ await p.click(`.jar[data-j="${i}"]`); await p.click(`.jar[data-j="${j}"]`); }
-  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Sunrise Sort solved'); await p.click('#b-backgames'); await p.waitForTimeout(300);
-  // Mini Sudoku: one wrong number shows red, then fill in the answer
-  await p.click('#t-list [data-play="sudo"]'); await p.waitForTimeout(400);
-  const su=await p.evaluate(()=>({sol:SU.p.sol,given:SU.p.given}));
-  ok(su.given.filter(x=>x).length>=10&&su.given.filter(x=>x).length<=20,'Sudoku has '+su.given.filter(x=>x).length+' starting numbers');
-  ok(await p.evaluate(()=>sudokuCount(SU.p.given,3))===1,'Sudoku has exactly one answer');
-  const blanks=su.given.map((v,i)=>v?null:i).filter(i=>i!=null);
-  const b0=blanks[0], wrongN=su.sol.find((v,i)=>v!==su.sol[b0]&&(Math.floor(i/6)===Math.floor(b0/6))&&su.given[i]);
-  if(wrongN){ await p.click(`.sc[data-i="${b0}"]`); await p.click(`.snum[data-n="${wrongN}"]`); ok(await p.evaluate(()=>document.querySelectorAll('#g6-grid .bad').length>0),'Sudoku clash shows red'); }
-  for(const i of blanks){ await p.click(`.sc[data-i="${i}"]`); await p.click(`.snum[data-n="${su.sol[i]}"]`); }
-  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Mini Sudoku solved'); await p.click('#b-backgames'); await p.waitForTimeout(300);
-  // Anagram: a wrong guess resets, reveal adds 30 seconds, then type the rest
-  await p.click('#t-list [data-play="ana"]'); await p.waitForTimeout(400);
-  const words=await p.evaluate(()=>AN.words); ok(words.map(w=>w.length).join()==='5,6,7','Anagram words are 5, 6 and 7 letters');
-  const tapWord=async w=>{ for(const ch of w){ const i=await p.evaluate(ch=>AN.tiles.findIndex((x,k)=>x===ch&&!AN.used[k]),ch); await p.click(`.atile[data-t="${i}"]`); } await p.waitForTimeout(800); };
-  await tapWord(words[0]); ok(await p.evaluate(()=>AN.r===1),'Anagram word 1 solved');
-  await p.click('#g7-reveal'); await p.waitForTimeout(900); ok(await p.evaluate(()=>AN.r===2&&AN.pen===30),'Reveal moves on with a 30s penalty');
-  await p.keyboard.type(words[2].toLowerCase()); await p.waitForTimeout(1300);
-  ok(await visible(p,'m4'),'Anagram solved by typing'); ok(await p.evaluate(()=>S.times.ana>=30),'Anagram time includes the penalty');
-  ok((await p.textContent('#b-backgames')).includes('See how you did'),'all seven done');
+  await p.waitForTimeout(900); ok(await visible(p,'m4'),'Sunrise Sort solved');
+  ok((await p.textContent('#b-backgames')).includes('See how you did'),'all five done');
   await p.click('#b-backgames'); await p.waitForTimeout(500); ok(await visible(p,'g5'),'All done screen');
 }
 (async()=>{
@@ -121,51 +102,16 @@ async function playOthers(p){
   await a.click('#w-done'); await a.waitForTimeout(300);
   // refresh keeps progress
   await a.reload(); await a.waitForTimeout(600);
-  ok(await visible(a,'today'),'reload opens Today'); ok((await a.textContent('#t-count')).startsWith('7 of 7'),'progress kept after reload');
+  ok(await visible(a,'today'),'reload opens Today'); ok((await a.textContent('#t-count')).startsWith('5 of 5'),'progress kept after reload');
   // settings
   await a.click('#tabbar [data-tab="me"]'); await a.waitForTimeout(300); ok((await a.textContent('#p-team'))==='Early Birds','settings shows team');
-  // Dawnling: hatched and happy after playing, items unlock by streak
-  ok(await a.evaluate(()=>petState().mood==='happy'&&petState().lv===1),'Dawnling hatched and happy');
-  await a.click('#p-pet'); await a.waitForTimeout(300); ok(await visible(a,'pet'),'Dawnling screen opens');
-  await a.click('.witem[data-item="sprout"]'); ok(await a.evaluate(()=>PET.hat==='sprout'),'can wear an unlocked item');
-  await a.click('.witem[data-item="cap"]'); ok(await a.evaluate(()=>PET.hat==='sprout'),'locked item stays locked');
-  await a.click('#pet-tabs [data-slot="col"]'); await a.click('.witem[data-col="2"]'); ok(await a.evaluate(()=>myColor===2),'colour changes');
-  await a.fill('#pet-name','Nova'); await a.press('#pet-name','Enter'); await a.waitForTimeout(200); ok(await a.evaluate(()=>PET.name==='Nova'),'can rename the Dawnling');
-  // draw your own: a cat-like outline becomes the body
-  await a.click('[data-draw="pet"]'); await a.waitForTimeout(400); ok(await visible(a,'draw'),'drawing screen opens');
-  const box=await a.locator('#dr-c').boundingBox(), sc=box.width/600;
-  const pts=[[150,250],[170,110],[240,200],[360,200],[430,110],[450,250],[470,380],[400,480],[300,500],[200,480],[130,380],[150,250]];
-  await a.mouse.move(box.x+pts[0][0]*sc,box.y+pts[0][1]*sc); await a.mouse.down(); for(const [x,y] of pts.slice(1)) await a.mouse.move(box.x+x*sc,box.y+y*sc,{steps:4}); await a.mouse.up();
-  ok(await a.evaluate(()=>!!DR.shape&&document.querySelector('#dr-prev svg')!==null),'sketch turns into a live preview');
-  await a.click('#dr-use'); await a.waitForTimeout(400); ok(await a.evaluate(()=>shapeOk(PET.shape)&&current==='pet'),'drawn shape saved');
-  ok(await a.evaluate(()=>{ const c=cleanPet(JSON.parse(JSON.stringify(myPet()))); return shapeOk(c.b)&&c.f===favGame(); }),'shape and favourite game reach teammates intact');
-  await a.click('#pet-back'); await a.waitForTimeout(300);
   // music picker
   await a.click('#p-mpick'); await a.waitForTimeout(300); await a.click('.track[data-track="lofi"]'); await a.waitForTimeout(600);
   ok(await a.evaluate(()=>TRACK==='lofi'&&!!pad&&pad.track==='lofi'),'music picker plays the chosen track');
   for(const t of ['marimba','piano','chimes','sunrise']){ await a.click(`.track[data-track="${t}"]`); await a.waitForTimeout(400); }
   ok(await a.evaluate(()=>pad&&pad.track==='sunrise'),'every track plays without errors');
-  await a.click('#sheet .btn[data-close]'); await a.waitForTimeout(400); await a.click('#p-music'); await a.waitForTimeout(200);
-  // Quiz room: Emily hosts, Bob joins from the team invite, both answer every question
-  await a.click('#tabbar [data-tab="friends"]'); await a.waitForTimeout(400);
-  await a.click('#lb-quiz [data-goto="qz"]'); await a.waitForTimeout(300); await a.click('#qz-new'); await a.waitForTimeout(800);
-  const room=await a.evaluate(()=>QZ.code); ok(/^[a-z0-9]{6}$/.test(room),'quiz room made');
-  await b.click('#tabbar [data-tab="friends"]'); await b.waitForTimeout(1500);
-  ok((await b.textContent('#lb-quiz')).includes('Emily opened a quiz room'),'Bob sees the quiz invite');
-  await b.click('#lb-quiz [data-qjoin]'); await b.waitForTimeout(2500); await a.waitForTimeout(1500);
-  ok((await a.textContent('#qz-body')).includes('Bob'),'host sees Bob in the room');
-  await a.click('#qz-start');
-  for(let i=0;i<8;i++){
-    await b.waitForFunction(i=>QZ&&QZ.i===i&&QZ.phase==='q',i,{timeout:10000});
-    const right=await a.evaluate(()=>QZ.qs[QZ.i].o.indexOf(QZ.qs[QZ.i].a));
-    await a.click(`.qopt[data-k="${right}"]`); await b.click(`.qopt[data-k="${(right+1)%4}"]`);
-    await a.waitForFunction(()=>QZ.phase==='board',null,{timeout:12000});
-    await a.click('#qz-next');
-  }
-  await b.waitForFunction(()=>QZ&&QZ.phase==='final',null,{timeout:10000});
-  ok((await a.textContent('#qz-body')).includes('You won!'),'host wins with all right answers');
-  ok((await b.textContent('#qz-body')).includes('Emily wins!'),'Bob sees Emily win');
-  ok(await b.evaluate(()=>qzTotals(7).find(p=>p.me).t===0),'wrong answers score nothing');
+  await a.click('#sheet .btn[data-close]'); await a.waitForTimeout(400); await a.click('#p-music');
+  ok(await a.evaluate(()=>!document.getElementById('g6')&&!document.getElementById('qz')&&!document.getElementById('pet')),'Sudoku, Anagram, Dawnling and quiz room are gone');
   ok(errors.length===0,'no page errors'+(errors.length?': '+errors.join(' | '):''));
   await browser.close();
 })().catch(e=>{ console.error(e); process.exit(1); });
