@@ -33,6 +33,8 @@ const GAMES=[
   {id:'odd',n:'03',name:'Odd One Out',mins:'1 min',color:'var(--violet)',emoji:'👀'},
   {id:'bird',n:'04',name:'Birdsong',mins:'2 min',color:'var(--mint)',emoji:'🐦'},
   {id:'maths',n:'05',name:'Quick Maths',mins:'2 min',color:'var(--sun)',emoji:'🔢'},
+  {id:'sudo',n:'06',name:'Mini Sudoku',mins:'2 min',color:'var(--blue)',emoji:'🟦'},
+  {id:'ana',n:'07',name:'Anagram',mins:'1 min',color:'var(--lime)',emoji:'🔤'},
 ];
 const GAME_NAME=Object.fromEntries(GAMES.map(g=>[g.id,g.name]));
 let S;
@@ -72,8 +74,8 @@ function ctx(){ audio=audio||new (window.AudioContext||window.webkitAudioContext
 function myVal(id){ return id==='bird'?(S.done.bird?S.notes:null):id==='maths'?(S.done.maths?(S.mathsOff||0)*10000+S.times.maths:null):(S.done[id]?S.times[id]:null); }
 function recordHistory(){ const r={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) r[g.id]=v; }); if(Object.keys(r).length){ HIST[TODAY]=r; }
   // keep the last 60 days
-  const keep=new Set([...Array(60).keys()].map(keyAgo)); for(const k of Object.keys(HIST)) if(!keep.has(k)) delete HIST[k];
-  store.set('daybreak-history',HIST); }
+  const keep=new Set([...Array(400).keys()].map(keyAgo)); for(const k of Object.keys(HIST)) if(!keep.has(k)) delete HIST[k];
+  store.set('daybreak-history',HIST); COUNTS=null; bumpBest(); }
 function streak(){ let n=0, i=HIST[TODAY]?0:1; while(HIST[keyAgo(i)]){ n++; i++; } return n; }
 const streakText=n=>n+' day streak';
 
@@ -86,9 +88,9 @@ function untilTomorrow(){ const n=new Date(), m=new Date(n.getFullYear(),n.getMo
 function renderToday(){
   $('t-greet').textContent=greeting()+NAME;
   $('t-no').textContent='#'+puzNo()+' · '+new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  whoIsUp();
+  whoIsUp(); renderPetStrip();
   const n=doneCount(), K=ON().length;
-  $('t-h').textContent=K===5?'Today’s five':'Today’s games';
+  $('t-h').textContent='Today’s games';
   $('t-dots').innerHTML=ON().map((g,i)=>`<i class="${i<n?'on':''}"></i>`).join('');
   $('t-count').textContent=n+' of '+K;
   const st=streak(); $('t-streak').hidden=!st; $('t-streak').textContent=streakText(st);
@@ -102,11 +104,12 @@ function renderToday(){
     ?`<button class="donerow tap" data-play="xw"><span class="num">01</span><div class="t"><b>Mini crossword</b><small>Done in ${fmt(S.times.xw)}</small></div><span class="tick">✓</span></button>`
     :`<button class="hero tap" data-play="xw"><div class="minigrid">${[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1].map(k=>`<i class="${k?'k':''}"></i>`).join('')}</div>
        <span class="num">01</span><h2>Mini crossword</h2><p>5x5, same puzzle for everyone</p>
-       <div class="foot"><span class="play">${X&&!X.solved&&X.day===TODAY?'Carry on →':'Play →'}</span>${TEAM?(ups.length?`<span class="avs">${ups.slice(0,3).map(m=>`<span class="av" style="background:${m.c}">${esc(m.n[0])}</span>`).join('')}</span>${ups.length} done`:'Be the first today'):''}</div></button>`;
+       <div class="foot"><span class="play">${X&&!X.solved&&X.day===TODAY?'Carry on →':'Play →'}</span>${TEAM?(ups.length?`<span class="avs">${ups.slice(0,3).map(m=>avHTML(m)).join('')}</span>${ups.length} done`:'Be the first today'):''}</div></button>`;
   h+= S.done.xw? hero+wotdCard : wotdCard+hero;
   const rest=ON().filter(g=>g.id!=='xw');
   if(rest.length) h+=`<div class="games">${rest.map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
       <span class="tick">✓</span><span class="num">${g.n}</span><b>${g.name}</b><small>${S.done[g.id]?(g.id==='bird'?S.notes+' notes':g.id==='maths'&&S.mathsOff?S.mathsOff+' off':'Done in '+fmt(S.times[g.id])):g.mins}</small></button>`).join('')}</div>`;
+  h+=`<div id="t-quiz" style="display:grid">${quizCardHTML()}</div>`;
   if(n<K) h+=`<p class="hint">${n?'Pick another game, or':'Play a game, or'} head into your day</p><button class="btn tap" data-go="m6">OK, I’m up</button>`;
   else h+=`<div class="card tomorrow"><b>All done. What a morning.</b><span>New puzzles in ${untilTomorrow()}</span></div>
     <div style="display:grid;gap:10px"><button class="btn tap" data-go="${S.started?'g5':'m6'}">${S.started?'See how you did':'OK, I’m up'}</button>
@@ -337,7 +340,7 @@ function finishGame(id,title,badge){
   setTimeout(()=>showSolved(title,secs,badge,id),650);
 }
 const G={elapsed:()=>0};
-const START={xw:()=>startXW(),sort:()=>startSort(),odd:()=>startOdd(),bird:()=>startBird(),maths:()=>startMaths()};
+const START={xw:()=>startXW(),sort:()=>startSort(),odd:()=>startOdd(),bird:()=>startBird(),maths:()=>startMaths(),sudo:()=>startSudoku(),ana:()=>startAna()};
 // leaving a game part-way: games other than the crossword restart next time (same puzzle)
 document.querySelector('#g3 [data-back]').addEventListener('click',()=>{ if(BD&&!BD.over&&BD.best>0){ BD.over=true; S.notes=BD.best; S.done.bird=true; S.times.bird=G.elapsed(); recordHistory(); save(); toast('Birdsong saved: '+BD.best+' notes'); } else if(BD) BD.over=true; },true);
 
@@ -411,23 +414,23 @@ function startBird(){
   const four=[0,1,2,3]; for(let i=3;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [four[i],four[j]]=[four[j],four[i]]; } BD.seq=four;
   while(BD.seq.length<BIRD_MAX){ let b; do b=Math.floor(rnd()*4); while(b===BD.seq[BD.seq.length-1]); BD.seq.push(b); }
   $('g3-birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}" style="background:${b.c}">${birdSvg}${b.n}</button>`).join('');
-  G.elapsed=gameClock('g3-t','bird'); show('g3'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },700);
+  G.elapsed=gameClock('g3-t','bird'); show('g3'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },450);
 }
 function birdRounds(){ $('g3-r').innerHTML=`<span>Round ${BD.round} of ${BIRD_ROUNDS}</span>`+[...Array(BIRD_ROUNDS).keys()].map(i=>`<i style="${i<BD.round-1||(i===BD.round-1&&BD.pos===BD.len)?'background:var(--mint)':''}"></i>`).join(''); }
 function nextBirdRound(){
   if(BD.over||current!=='g3')return; BD.round++; BD.len=BIRD_START+BD.round-1; BD.pos=0; birdRounds();
   $('g3-birds').classList.add('wait'); $('g3-s').textContent='Listen…';
-  const gap=Math.max(400,620-BD.round*40), ms=Math.max(280,420-BD.round*25), me=BD;
-  BD.seq.slice(0,BD.len).forEach((b,k)=>setTimeout(()=>{ if(BD===me&&!me.over) lightBird(b,ms); },k*gap+200));
-  setTimeout(()=>{ if(BD!==me||me.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.len} birds`; },BD.len*gap+200);
+  const gap=Math.max(260,430-BD.round*30), ms=Math.max(200,300-BD.round*18), me=BD;
+  BD.seq.slice(0,BD.len).forEach((b,k)=>setTimeout(()=>{ if(BD===me&&!me.over) lightBird(b,ms); },k*gap+120));
+  setTimeout(()=>{ if(BD!==me||me.over)return; $('g3-birds').classList.remove('wait'); $('g3-s').textContent=`Your turn: tap ${BD.len} birds`; },(BD.len-1)*gap+ms+140);
 }
-$('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||!BD||BD.over||!BD.round||$('g3-birds').classList.contains('wait'))return; const i=+b.dataset.b; lightBird(i,260);
+$('g3-birds').addEventListener('click',e=>{ const b=e.target.closest('.bird'); if(!b||!BD||BD.over||!BD.round||$('g3-birds').classList.contains('wait'))return; const i=+b.dataset.b; lightBird(i,200);
   if(i!==BD.seq[BD.pos]){ BD.over=true; anim(b,'shake'); const best=BD.best; S.notes=best; $('g3-s').textContent='Oops, wrong bird. Longest song: '+best+' notes';
     finishGame('bird','Song over!',best+(best===1?' note':' notes')); return; }
   BD.pos++; birdRounds();
   const left=BD.len-BD.pos; $('g3-s').textContent=left?`Your turn: tap ${left} more bird${left>1?'s':''}`:'Lovely!';
   if(!left){ BD.best=BD.len; if(BD.len>=BIRD_MAX){ BD.over=true; S.notes=BIRD_MAX; $('g3-s').textContent='Perfect song!'; finishGame('bird','Perfect song!',BIRD_MAX+' notes'); }
-    else { $('g3-birds').classList.add('wait'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },800); } }
+    else { $('g3-birds').classList.add('wait'); const me=BD; setTimeout(()=>{ if(BD===me) nextBirdRound(); },450); } }
 });
 
 /* ---------- G4 Quick Maths ---------- */
@@ -466,7 +469,7 @@ $('g4-check').onclick=()=>{ if(QM.won)return;
 
 /* ---------- G5 All done ---------- */
 SCREEN_HOOKS.g5=()=>{
-  const av=document.querySelector('#g5 .rankcard .av'); av.textContent=NAME[0].toUpperCase(); av.style.background=SWATCH[myColor];
+  const av=document.querySelector('#g5 .rankcard .av'); av.className='av pet'; av.innerHTML=myPetSVG();
   const rk=myRank();
   if(rk){ $('g5-rank').textContent=rk.head; $('g5-rank2').textContent=rk.sub; }
   else if(TEAM){ $('g5-rank').textContent='Crossword not played yet'; $('g5-rank2').textContent='Play it to join today’s ranking'; }
@@ -514,28 +517,28 @@ const teamURL=()=>TEAM?SITE+'?join='+TEAM.code+'&team='+encodeURIComponent(TEAM.
 const topicURL=()=>'https://ntfy.sh/daybreak-t-'+TEAM.code;
 /* mates for today: everyone else in the team; "up" = opened Daybreak today */
 function mates(){ return Object.entries(MEMBERS).filter(([id])=>id!==LIVE_ID).map(([id,m])=>{ const up=m.day===TODAY, r=up?(m.res||{}):{};
-  return {id,n:m.n,c:m.c,m:up?m.m:null,wake:up?m.wake:null,up,xw:r.xw??null,sort:r.sort??null,odd:r.odd??null,bird:r.bird??null,maths:r.maths??null,hist:m.hist||{}}; }); }
+  const o={id,n:m.n,c:m.c,g:m.g||['xw','sort','odd','bird','maths'],a:m.a?(up||!m.a.l?m.a:{...m.a,md:'sleepy'}):null,m:up?m.m:null,wake:up?m.wake:null,up,hist:m.hist||{}}; GAMES.forEach(g=>o[g.id]=r[g.id]??null); return o; }); }
 const upMates=()=>mates().filter(m=>m.up).sort((a,b)=>a.wake-b.wake);
 function whoIsUp(){
   const card=$('t-up');
   if(!TEAM){ card.innerHTML=`<div class="wu-hd"><b>Mornings are better together</b></div><p class="tup-note">Make a team, send the link, and see who’s up each morning.</p><button class="btn ghost tap" data-goto="s3" style="min-height:46px;font-size:16px">Play with friends</button>`; return; }
   const all=mates(), up=upMates(), asleep=all.filter(m=>!m.up);
-  const chip=(m,cls,sub)=>`<div class="mate ${cls}"><div class="av" style="background:${m.c}">${esc(m.n[0].toUpperCase())}<i></i></div><b>${esc(m.n)}</b><small>${sub}</small></div>`;
+  const chip=(m,cls,sub)=>`<div class="mate ${cls}">${avHTML(m,'<i></i>')}<b>${esc(m.n)}</b><small>${sub}</small></div>`;
   let h=`<div class="wu-hd"><b>Who’s up</b><small>${esc(TEAM.name)}</small></div>`;
   if(!liveReady&&!all.length){ card.innerHTML=h+'<p class="tup-note" style="padding:8px 0">Checking who’s up…</p>'; return; }
   const before=up.filter(m=>m.wake<=S.openedAt), after=up.filter(m=>m.wake>S.openedAt);
-  h+=`<div class="tup-row">${before.map(m=>chip(m,'',clock(m.wake))).join('')}${chip({n:NAME,c:SWATCH[myColor]},'me',clock(S.openedAt))}${after.map(m=>chip(m,'',clock(m.wake))).join('')}${asleep.map(m=>chip(m,'asleep','zzz')).join('')}</div>`;
+  h+=`<div class="tup-row">${before.map(m=>chip(m,'',clock(m.wake))).join('')}${chip({n:NAME,c:SWATCH[myColor],me:true},'me',clock(S.openedAt))}${after.map(m=>chip(m,'',clock(m.wake))).join('')}${asleep.map(m=>chip(m,'asleep','zzz')).join('')}</div>`;
   if(!all.length) h+=`<p class="tup-note">Just you so far. <button class="linkish" data-invite>Invite friends</button></p>`;
   else if(before.length){ const xw=up.filter(m=>m.xw).length; h+=`<p class="tup-note"><b>${esc(before[0].n)}</b> was up first at ${clock(before[0].wake)}. ${xw?xw+(xw===1?' has':' have')+' done the crossword.':'No crosswords yet.'}</p>`; }
   else h+=`<p class="tup-note"><span class="first">☀ You’re the first one up</span></p>`;
   card.innerHTML=h;
 }
 $('t-up').addEventListener('click',e=>{ if(e.target.closest('[data-invite]')) shareInvite(); });
-async function shareInvite(){ if(!TEAM) return show('s3'); await shareText(`Join ${TEAM.name} on Daybreak: a mini crossword and four quick games each morning, before the feed.`,'Join my Daybreak team',teamURL()); }
+async function shareInvite(){ if(!TEAM) return show('s3'); await shareText(`Join ${TEAM.name} on Daybreak: a mini crossword and six quick games each morning, before the feed.`,'Join my Daybreak team',teamURL()); }
 function livePush(){ if(wiping||!TEAM||!store.get('daybreak-setup-v4',false)) return;
   const res={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) res[g.id]=v; });
   const hist={}; for(let i=0;i<7;i++){ const k=keyAgo(i); if(HIST[k]) hist[k]=HIST[k]; }
-  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.named?TEAM.name:null});
+  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],a:myPet(),g:ON().map(g=>g.id),m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.named?TEAM.name:null});
   if(body===livePush.last&&Date.now()-(livePush.at||0)<2*36e5) return; livePush.last=body; livePush.at=Date.now();
   fetch(topicURL(),{method:'POST',body,keepalive:true}).catch(()=>{ livePush.last=''; });
 }
@@ -548,10 +551,12 @@ async function livePull(){ if(!TEAM){ liveReady=true; return; } if(Date.now()<pu
     const r=await fetch(topicURL()+'/json?poll=1&since=12h',{signal:ac.signal}); clearTimeout(to); if(r.status===429){ pullBackoff=Date.now()+5*60000; return; } if(!r.ok||!TEAM||TEAM.code!==code) return;
     (await r.text()).split('\n').forEach(l=>{ try{ const ev=JSON.parse(l); if(ev.event!=='message') return; const d=JSON.parse(ev.message); if(!d||typeof d.id!=='string') return;
       if(d.t==='nudge'){ if(d.to===LIVE_ID&&d.day===TODAY&&!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); NUDGES_SEEN=NUDGES_SEEN.slice(-50); store.set('daybreak-nudges',NUDGES_SEEN); setTimeout(()=>toast('☀ '+clean(d.from,16)+' nudged you. Morning!'),600); } return; }
+      if(d.t==='quiz'){ if(d.id!==LIVE_ID&&/^[a-z0-9]{6}$/.test(d.code||'')&&ev.time>Date.now()/1000-1800&&(!QZ_INVITE||ev.time>QZ_INVITE.at)){ QZ_INVITE={code:d.code,from:clean(d.from,16)||'A friend',at:ev.time};
+        if(!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); NUDGES_SEEN=NUDGES_SEEN.slice(-50); store.set('daybreak-nudges',NUDGES_SEEN); setTimeout(()=>toast('⚡ '+QZ_INVITE.from+' opened a quiz room'),600); } } return; }
       if(d.t!=='state'||d.id===LIVE_ID||typeof d.n!=='string') return;
       const old=MEMBERS[d.id]; if(old&&old.t>ev.time) return;
       const hist={}; if(d.hist&&typeof d.hist==='object') for(const [k,v] of Object.entries(d.hist)) if(/^\d{4}-\d\d-\d\d$/.test(k)) hist[k]=cleanRes(v);
-      MEMBERS[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',m:typeof d.m==='string'?clean(d.m,14):null,day:typeof d.day==='string'?d.day:'',
+      MEMBERS[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),g:Array.isArray(d.g)?d.g.filter(id=>GAME_NAME[id]):null,m:typeof d.m==='string'?clean(d.m,14):null,day:typeof d.day==='string'?d.day:'',
         wake:okNum(d.wake)||0,res:cleanRes(d.res),hist:{...(old&&old.hist||{}),...hist},t:ev.time};
       if(!TEAM.named&&typeof d.team==='string'&&clean(d.team,24)){ TEAM.name=clean(d.team,24); TEAM.named=true; store.set('daybreak-team',TEAM); }
     }catch(e){} });
@@ -559,7 +564,7 @@ async function livePull(){ if(!TEAM){ liveReady=true; return; } if(Date.now()<pu
     const cutoff=Date.now()/1000-21*86400; for(const [id,m] of Object.entries(MEMBERS)) if(m.t<cutoff) delete MEMBERS[id];
     store.set('daybreak-members',MEMBERS);
   }catch(e){} finally{ liveReady=true; liveRerender(); } }
-function liveRerender(){ if(current==='l1') renderLB(); else if(current==='today') whoIsUp(); else if(current==='m4'&&lastGid) renderGameLB(lastGid); else if(current==='s3') renderS3(); }
+function liveRerender(){ if(current==='l1') renderLB(); else if(current==='today'){ whoIsUp(); const tq=$('t-quiz'); if(tq) tq.innerHTML=quizCardHTML(); } else if(current==='m4'&&lastGid) renderGameLB(lastGid); else if(current==='s3') renderS3(); }
 function sendNudge(m){ if(!TEAM) return; fetch(topicURL(),{method:'POST',body:JSON.stringify({v:2,t:'nudge',id:LIVE_ID,from:NAME,to:m.id,day:TODAY})}).catch(()=>{}); }
 function joinTeam(code,name){ TEAM={code,name:clean(name,24)||'My team',named:!!clean(name,24)}; MEMBERS={}; liveReady=false; store.set('daybreak-team',TEAM); store.set('daybreak-members',MEMBERS); livePush.last=''; livePush(); livePull(); }
 function leaveTeam(){ TEAM=null; MEMBERS={}; store.del('daybreak-team'); store.set('daybreak-members',{}); }
@@ -583,7 +588,7 @@ const medal=i=>{ const m=MEDAL[i]; if(!m) return `<span class="md plain">${i+1}<
   return `<span class="md" role="img" aria-label="${m[2]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 1h4l2 7H9z" fill="#6c7ae0"/><path d="M17 1h-4l-2 7h4z" fill="#ff5b1f"/><circle cx="12" cy="15" r="7.5" fill="${m[0]}" stroke="${m[1]}" stroke-width="1.6"/><circle cx="12" cy="15" r="4.6" fill="none" stroke="${m[1]}" stroke-width=".9" opacity=".7"/><text x="12" y="17.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="${m[1]}" font-family="DM Sans,sans-serif">${i+1}</text></svg></span>`; };
 const lbHead=(score,extra='')=>`<div class="lbt-h"><span>Rank</span><span>Player</span>${extra}<span>${score}</span></div>`;
 const lbRank=i=>i==null?'<span class="lbt-rk"></span>':`<span class="lbt-rk">${i<3?medal(i):i+1}</span>`;
-const lbPlayer=(p,sub='')=>`<span class="lbt-pl"><span class="av" style="background:${p.c}">${esc(p.n[0].toUpperCase())}</span><span class="lbt-nm"><b>${esc(p.n)}${p.me?' <em>you</em>':''}</b>${sub}</span></span>`;
+const lbPlayer=(p,sub='')=>`<span class="lbt-pl">${avHTML(p)}<span class="lbt-nm"><b>${esc(p.n)}${p.me?' <em>you</em>':''}</b>${sub}</span></span>`;
 function top3HTML(id,all){
   if(!all.length) return '<div class="lbt"><div class="lbt-empty">Nobody has played yet</div></div>';
   const mi=all.findIndex(p=>p.me), rows=all.slice(0,3).map((p,i)=>[p,i]); if(mi>2) rows.push([all[mi],mi]);
@@ -599,12 +604,13 @@ function renderLB(){
   document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',b.dataset.per===lbPer));
   const GM=GAMES.map(g=>[g.n,g.name,g.color,g.id]);
   $('lb-sub').textContent=TEAM?TEAM.name+', '+(Object.keys(MEMBERS).filter(id=>id!==LIVE_ID).length+1)+' players':'Just you for now';
+  $('lb-quiz').innerHTML=quizCardHTML();
   if(lbPer==='week') return renderWeek(GM);
   $('lb-h').textContent=lbSeg==='overall'?'Leaderboard':'By game';
   if(lbSeg==='overall'){
     if(!TEAM){ $('lb-body').innerHTML=noTeamLB(); return; }
     const ids=ON().map(g=>g.id);
-    const team=[{...me_(),xw:myVal('xw'),st:doneCount()===ids.length?'done':'up'},...mates().map(m=>({...m,st:!m.up?'asleep':ids.every(id=>m[id]!=null)?'done':'up'}))];
+    const team=[{...me_(),xw:myVal('xw'),st:doneCount()===ids.length?'done':'up'},...mates().map(m=>({...m,st:!m.up?'asleep':m.g.every(id=>m[id]!=null)?'done':'up'}))];
     const cnt=k=>team.filter(p=>p.st===k).length, oo={done:0,up:1,asleep:2};
     const ranked=team.filter(p=>p.xw!=null).sort((x,y)=>x.xw-y.xw), unranked=team.filter(p=>p.xw==null).sort((a,b)=>oo[a.st]-oo[b.st]);
     const sub=p=>`<span class="lbt-sub"><span class="st st-${p.st}">${{done:'Completed',up:'Awake',asleep:'Not up yet'}[p.st]}</span>${p.st!=='asleep'&&p.m?`<span class="mood">${esc(p.m)}</span>`:''}</span>`;
@@ -657,9 +663,10 @@ const SLEEP_GOAL=8*60;
 function renderP1(){
   $('p-time').textContent=hm(ALARM);
   $('p-bed-t').textContent=`Aim for bed by ${hm((ALARM-SLEEP_GOAL+1440)%1440)} to get 8 hours`;
-  $('p-games').textContent=ON().length+' of 5 games, '+habOn.size+' habit'+(habOn.size===1?'':'s');
+  $('p-games').textContent=ON().length+' of '+GAMES.length+' games, '+habOn.size+' habit'+(habOn.size===1?'':'s');
   $('p-team').textContent=TEAM?TEAM.name:'Not in a team yet';
-  document.querySelector('#p1 .mute').textContent=NAME; const av=document.querySelector('#p1 .av'); av.textContent=NAME[0].toUpperCase(); av.style.background=SWATCH[myColor];
+  $('p-name').textContent=NAME; const av=$('p-av'); av.className='av pet'; av.innerHTML=myPetSVG(); $('p-track').textContent=trackName();
+  const ps=petState(); $('p-pet').innerHTML=`<span class="pic">${myPetSVG()}</span><span class="t"><b>${esc(PET.name)} · ${PET_LEVELS[ps.lv].n}</b><small>${petLine()}</small></span><span class="chev">›</span>`;
   $('p-install-t').textContent=standalone()?'Installed. Nice.':isIOS()?'In Safari: Share, then Add to Home Screen':installEvt?'Open Daybreak like any other app':'Use your browser menu: Add to Home Screen';
   $('p-full-t').textContent=delArm?'Tap again to delete everything':'Clears your name, scores and team from this phone';
 }
@@ -668,7 +675,8 @@ $('p-minus').onclick=()=>{ALARM=(ALARM-5+1440)%1440;renderP1();save();};
 $('p-plus').onclick=()=>{ALARM=(ALARM+5)%1440;renderP1();save();};
 function syncMusicUI(){ const on=$('p-music').classList.contains('on'), playing=!!pad;
   $('p-bars').classList.toggle('on',playing); const b=$('t-music'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on);
-  $('t-bars').classList.toggle('on',playing); b.setAttribute('aria-label',on?'Pause morning music':'Play morning music'); }
+  $('t-bars').classList.toggle('on',playing); b.setAttribute('aria-label',on?'Pause morning music':'Play morning music'); $('t-music-l').textContent=trackName();
+  if($('sheet').classList.contains('on')) renderSheet(); }
 $('p-music').onclick=()=>{const t=$('p-music'),on=!t.classList.contains('on');t.classList.toggle('on',on);t.setAttribute('aria-checked',on);if(on)ctx();musicFor(current);save();};
 $('t-music').onclick=()=>{ $('p-music').click(); };
 $('p-hints').onclick=()=>{ HINTS=!HINTS; $('p-hints').classList.toggle('on',HINTS); $('p-hints').setAttribute('aria-checked',HINTS); save(); };
@@ -676,7 +684,7 @@ let delArm=false;
 $('p-full').onclick=()=>{ if(!delArm){ delArm=true; renderP1(); setTimeout(()=>{delArm=false; if(current==='p1') renderP1();},4000); return; }
   wiping=true; clearTimeout(liveT); padStop();
   try{ Object.keys(localStorage).filter(k=>k.startsWith('daybreak')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.replace(SITE); };
-$('p-tell').onclick=()=>shareText('Daybreak: a daily mini crossword and four quick games for the first ten minutes of your day. Win your morning before your feed does.','Daybreak',SITE);
+$('p-tell').onclick=()=>shareText('Daybreak: a daily mini crossword and six quick games for the first ten minutes of your day. Win your morning before your feed does.','Daybreak',SITE);
 /* install */
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; if(current==='p1') renderP1(); });
@@ -698,7 +706,7 @@ $('s1-go').onclick=()=>{ const v=clean($('s1-name').value,16); if(!v){ $('s1-nam
 $('s1-name').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('s1-name').blur(); $('s1-go').click(); } });
 function renderS2(){
   $('s2-steps').style.visibility=fromSettings?'hidden':''; $('s2-go').textContent=fromSettings?'Save':'Save and continue';
-  $('s2-pic').textContent=NAME[0].toUpperCase(); $('s2-pic').style.background=SWATCH[myColor];
+  $('s2-pic').innerHTML=petSVG({...myPet(),md:'happy',l:Math.max(1,petState().lv)},SWATCH[myColor]); $('s2-pic').style.background='var(--card)';
   $('s2-sw').innerHTML=SWATCH.map((c,i)=>`<button class="${i===myColor?'on':''}" style="background:${c}" data-c="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===myColor}"></button>`).join('');
   $('s2-games').innerHTML=GAMES.map(g=>`<div class="grow${g.off?' off':''}"><span class="sq" style="background:${g.color}">${g.n}</span><div class="t"><b>${g.name}</b>${g.id==='xw'?'<small>Always on</small>':''}</div>
     <button class="toggle${g.off?'':' on'}${g.id==='xw'?' lock':''}" data-g="${g.id}" role="switch" aria-checked="${!g.off}" aria-label="${g.name}"></button></div>`).join('')+
@@ -728,8 +736,8 @@ function renderS3(){
     const ms=Object.entries(MEMBERS).filter(([id])=>id!==LIVE_ID).map(([,m])=>m);
     h=`<div class="invite"><div><small>TEAM CODE</small><span class="num" style="font-size:24px;letter-spacing:.02em">${esc(TEAM.code)}</span></div><button class="tap" id="s3-share">Share link</button></div>
       <p class="caps mute" style="margin-top:16px;font-size:12px">Members</p>
-      <div class="card mem"><div class="mrow"><div class="av" style="background:${SWATCH[myColor]}">${esc(NAME[0].toUpperCase())}</div>${esc(NAME)}<span class="st">You</span></div>
-      ${ms.map(m=>`<div class="mrow"><div class="av" style="background:${m.c}">${esc(m.n[0].toUpperCase())}</div>${esc(m.n)}<span class="st">${m.day===TODAY?'Up today':'Joined'}</span></div>`).join('')}
+      <div class="card mem"><div class="mrow">${avHTML({me:true,n:NAME,c:SWATCH[myColor]})}${esc(NAME)}<span class="st">You</span></div>
+      ${ms.map(m=>`<div class="mrow">${avHTML(m)}${esc(m.n)}<span class="st">${m.day===TODAY?'Up today':'Joined'}</span></div>`).join('')}
       ${ms.length?'':`<div class="mrow" style="color:var(--mute);font-weight:500;font-size:14px">${liveReady?'Nobody else yet. Friends show up here once they open your link.':'Checking…'}</div>`}</div>
       <button class="linkish" id="s3-leave" style="margin-top:12px">Leave team</button>`;
   } else {
@@ -756,7 +764,7 @@ $('s3-body').addEventListener('submit',e=>{ e.preventDefault();
     joinTeam(code,name); toast('Joined. Say hi to your team.'); renderS3(); return; }
   const v=clean($('s3-in').value,24); if(!v){ toast('Give your team a name'); return; }
   joinTeam(rid(10),v); TEAM.named=true; store.set('daybreak-team',TEAM); toast('Team made. Now invite friends.'); renderS3(); });
-$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} store.set('daybreak-setup-v4',true); save(); liveSoon(); show('today'); };
+$('s3-go').onclick=()=>{ if(fromSettings){fromSettings=false;show('p1');return;} store.set('daybreak-setup-v4',true); save(); liveSoon(); const qp=store.get('daybreak-qpending',null); if(qp){ store.del('daybreak-qpending'); qzOpen(qp,false); } else show('today'); };
 document.querySelectorAll('#p1 [data-goto]').forEach(b=>b.addEventListener('click',()=>{fromSettings=true;},true));
 
 /* ---------- Morning music: a light generated loop while you play ---------- */
@@ -773,23 +781,421 @@ function padStart(){
     const out=audio.createGain(); out.gain.value=0; out.connect(audio.destination);
     pad={out,step:0,next:audio.currentTime+.1};
     out.gain.setTargetAtTime(.5,audio.currentTime,.6);
-    const beat=60/104/2, pattern=[0,2,1,3,2,1,3,2];
+    const tr=TRACKS.find(t=>t.id===TRACK)||TRACKS[0], beat=60/tr.bpm/2, play=PLAY[tr.id]; pad.track=tr.id;
     pad.timer=setInterval(()=>{ if(!pad) return;
       while(pad.next<audio.currentTime+.3){
-        const bar=Math.floor(pad.step/8)%4, n=pad.step%8, ch=PROG[bar];
-        pluck(midi(ch[pattern[n]]+12),pad.next,.07);
-        if(n===0) pluck(midi(ch[0]-12),pad.next,.08,.9);
-        if(n===4) pluck(midi(ch[2]-12),pad.next,.05,.6);
+        play(Math.floor(pad.step/8)%4,pad.step%8,pad.next);
         pad.next+=beat; pad.step++; } },100);
   }catch(e){} }
 function padStop(){ if(!pad)return; const p=pad; pad=null; clearInterval(p.timer); try{ p.out.gain.setTargetAtTime(0,audio.currentTime,.25); setTimeout(()=>p.out.disconnect(),1500);}catch(e){} }
 function musicFor(id){ const on=$('p-music').classList.contains('on')&&!document.hidden&&id!=='g3'&&!['s1','s2','s3'].includes(id); on?padStart():padStop(); syncMusicUI(); }
 
+/* ---------- G6 Mini Sudoku: 6x6, boxes of 2 rows by 3 columns, the same grid for everyone ---------- */
+function sudokuCount(g,limit=2){ // how many ways to finish the grid (stops at limit)
+  const a=g.slice(); let n=0;
+  const fits=(i,v)=>{ const r=Math.floor(i/6),c=i%6,br=r-r%2,bc=c-c%3;
+    for(let k=0;k<6;k++) if(a[r*6+k]===v||a[k*6+c]===v) return false;
+    for(let y=br;y<br+2;y++) for(let x=bc;x<bc+3;x++) if(a[y*6+x]===v) return false; return true; };
+  (function go(){ const i=a.indexOf(0); if(i<0){ n++; return; }
+    for(let v=1;v<=6&&n<limit;v++) if(fits(i,v)){ a[i]=v; go(); a[i]=0; } })();
+  return n; }
+function sudokuToday(){
+  const r=dayRand('sudoku'), sh=x=>{ for(let i=x.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; };
+  const dig=sh([1,2,3,4,5,6]), rows=sh([0,1,2]).flatMap(b=>sh([0,1]).map(k=>b*2+k)), cols=sh([0,1]).flatMap(s=>sh([0,1,2]).map(k=>s*3+k));
+  const sol=[]; for(let i=0;i<6;i++) for(let j=0;j<6;j++){ const R=rows[i],C=cols[j]; sol.push(dig[((R%2)*3+Math.floor(R/2)+C)%6]); }
+  const given=sol.slice(); let gone=0;
+  for(const i of sh([...Array(36).keys()])){ if(gone>=22) break; const v=given[i]; given[i]=0; if(sudokuCount(given)===1) gone++; else given[i]=v; }
+  return {sol,given}; }
+let SU=null;
+function startSudoku(){ const p=sudokuToday(); SU={p,v:p.given.slice(),sel:p.given.indexOf(0),won:false}; G.elapsed=gameClock('g6-t','sudo'); renderSudoku(); show('g6'); }
+function sudoClash(i){ const v=SU.v[i]; if(!v) return false; const r=Math.floor(i/6),c=i%6;
+  for(let k=0;k<36;k++){ if(k===i||SU.v[k]!==v) continue; const kr=Math.floor(k/6),kc=k%6;
+    if(kr===r||kc===c||(Math.floor(kr/2)===Math.floor(r/2)&&Math.floor(kc/3)===Math.floor(c/3))) return true; } return false; }
+function renderSudoku(){
+  const s=SU.sel, sr=Math.floor(s/6), sc=s%6, sv=SU.v[s];
+  $('g6-grid').innerHTML=SU.v.map((v,i)=>{ const r=Math.floor(i/6),c=i%6, giv=SU.p.given[i]>0;
+    const cls=['sc',giv?'giv':'',i===s?'cur':'',(r===sr||c===sc)&&i!==s?'line':'',v&&sv===v&&i!==s?'same':'',sudoClash(i)?'bad':'',c===2?'bx':'',r%2===1&&r<5?'by':''].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-i="${i}" aria-label="Row ${r+1} column ${c+1}, ${v||'empty'}">${v||''}</button>`; }).join('');
+  const left=SU.v.filter(x=>!x).length; if(!SU.won) $('g6-left').textContent=left?left+' squares to go':'Something’s not right. Fix the red ones.'; }
+$('g6-pad').innerHTML=[1,2,3,4,5,6].map(n=>`<button class="snum tap" data-n="${n}">${n}</button>`).join('')+'<button class="snum er tap" data-n="0" aria-label="Clear square">⌫</button>';
+$('g6-grid').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b||!SU||SU.won) return; SU.sel=+b.dataset.i; renderSudoku(); });
+$('g6-pad').addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(b) sudoPut(+b.dataset.n); });
+function sudoPut(v){ if(!SU||SU.won) return; if(SU.p.given[SU.sel]){ anim($('g6-grid').children[SU.sel],'shake'); return; }
+  SU.v[SU.sel]=v; renderSudoku(); if(v) anim($('g6-grid').children[SU.sel],'pop');
+  if(SU.v.every((x,i)=>x===SU.p.sol[i])){ SU.won=true; $('g6-left').textContent='Solved!'; finishGame('sudo','Sudoku solved!'); } }
+function sudoMove(d){ if(!SU) return; const r=Math.floor(SU.sel/6), c=SU.sel%6;
+  const nr=Math.min(5,Math.max(0,r+(d==='ArrowUp'?-1:d==='ArrowDown'?1:0))), nc=Math.min(5,Math.max(0,c+(d==='ArrowLeft'?-1:d==='ArrowRight'?1:0))); SU.sel=nr*6+nc; renderSudoku(); }
+
+/* ---------- G7 Anagram: three words a day (5, 6 and 7 letters), each with only one answer ---------- */
+let AN=null;
+const anaToday=()=>pick(DATA.ana).map(w=>w.toUpperCase());
+function anaScramble(w,i){ const r=dayRand('ana'+i); let a; do{ a=[...w]; for(let k=a.length-1;k>0;k--){ const j=Math.floor(r()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; } }while(a.join('')===w); return a; }
+function startAna(){ AN={words:anaToday(),r:Math.min(2,S.anaR||0),pen:S.anaPen||0,won:false,busy:false}; anaRound(); const base=gameClock('g7-t','ana'); G.elapsed=()=>base()+AN.pen; show('g7'); }
+function anaRound(){ const w=AN.words[AN.r]; AN.tiles=anaScramble(w,AN.r); AN.used=AN.tiles.map(()=>false); AN.slots=[]; AN.busy=false; renderAna(); }
+function renderAna(){
+  const w=AN.words[AN.r];
+  $('g7-r').innerHTML=`<span>Word ${AN.r+1} of 3</span>`+[0,1,2].map(i=>`<i style="${i<AN.r?'background:var(--lime)':''}"></i>`).join('');
+  $('g7-slots').className='aslots';
+  $('g7-slots').innerHTML=[...w].map((_,i)=>{ const t=AN.slots[i]; return `<button class="aslot${t==null?' empty':''}" data-s="${i}" aria-label="${t==null?'Empty':AN.tiles[t]}">${t==null?'':AN.tiles[t]}</button>`; }).join('');
+  $('g7-tiles').innerHTML=AN.tiles.map((L,i)=>`<button class="atile${AN.used[i]?' used':''}" data-t="${i}" aria-label="${L}" ${AN.used[i]?'disabled':''}>${L}</button>`).join(''); }
+function anaTap(i){ if(!AN||AN.won||AN.busy||AN.used[i]) return; AN.used[i]=true; AN.slots.push(i); renderAna(); anaCheck(); }
+function anaBack(){ if(!AN||AN.busy||!AN.slots.length) return; AN.used[AN.slots.pop()]=false; renderAna(); }
+function anaCheck(){ const w=AN.words[AN.r]; if(AN.slots.length<w.length) return;
+  const guess=AN.slots.map(i=>AN.tiles[i]).join('');
+  if(guess===w){ AN.busy=true; $('g7-slots').classList.add('ok'); [...$('g7-slots').children].forEach((c,k)=>setTimeout(()=>anim(c,'pop'),k*40)); setTimeout(anaNext,650); }
+  else { anim($('g7-slots'),'shake'); AN.busy=true; setTimeout(()=>{ if(!AN) return; AN.busy=false; AN.slots.forEach(i=>AN.used[i]=false); AN.slots=[]; renderAna(); },450); } }
+function anaNext(){ if(!AN||current!=='g7') return; if(AN.r<2){ AN.r++; S.anaR=AN.r; save(); anaRound(); } else { AN.won=true; finishGame('ana','Anagrams solved!'); } }
+$('g7-tiles').addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t) anaTap(+t.dataset.t); });
+$('g7-slots').addEventListener('click',e=>{ const s=e.target.closest('[data-s]'); if(!s||!AN||AN.busy) return; const k=+s.dataset.s; if(AN.slots[k]==null) return;
+  AN.slots.splice(k).forEach(i=>AN.used[i]=false); renderAna(); });
+$('g7-shuffle').onclick=()=>{ if(!AN||AN.busy) return; const free=AN.tiles.map((_,i)=>i).filter(i=>!AN.used[i]), L=free.map(i=>AN.tiles[i]);
+  for(let k=L.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [L[k],L[j]]=[L[j],L[k]]; } free.forEach((i,k)=>AN.tiles[i]=L[k]); renderAna(); };
+$('g7-clear').onclick=()=>{ if(!AN||AN.busy) return; AN.slots.forEach(i=>AN.used[i]=false); AN.slots=[]; renderAna(); };
+$('g7-reveal').onclick=()=>{ if(!AN||AN.busy||AN.won) return; const w=AN.words[AN.r];
+  AN.pen+=30; S.anaPen=AN.pen; save(); toast('+30 seconds. The word was '+w);
+  const free=AN.tiles.map((L,i)=>({L,i})); AN.slots=[...w].map(ch=>{ const f=free.find(x=>x.L===ch&&!x.u); f.u=true; return f.i; }); AN.used=AN.tiles.map(()=>true); renderAna(); anaCheck(); };
+document.addEventListener('keydown',e=>{ if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(current==='g6'&&SU){ if(/^[1-6]$/.test(e.key)){ sudoPut(+e.key); e.preventDefault(); } else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){ sudoPut(0); e.preventDefault(); } else if(e.key.startsWith('Arrow')){ sudoMove(e.key); e.preventDefault(); } }
+  else if(current==='g7'&&AN){ if(/^[a-z]$/i.test(e.key)){ const L=e.key.toUpperCase(), i=AN.tiles.findIndex((x,k)=>x===L&&!AN.used[k]); if(i>=0) anaTap(i); e.preventDefault(); } else if(e.key==='Backspace'){ anaBack(); e.preventDefault(); } }
+});
+
+/* ---------- Your Dawnling: an avatar that gets smarter as your streak grows ---------- */
+const PET_LEVELS=[
+  {d:0,n:'Egg',say:'Solve a puzzle to hatch me!'},
+  {d:1,n:'Hatchling',say:'Ooh, letters!'},
+  {d:3,n:'Curious',say:'Why is the sky blue?'},
+  {d:7,n:'Bookworm',say:'Just one more chapter…'},
+  {d:14,n:'Scholar',say:'I’ve been reading about stars.'},
+  {d:30,n:'Professor',say:'Let me consult my notes.'},
+  {d:60,n:'Genius',say:'E = mc², obviously.'},
+];
+/* how each item is earned: a number = that streak, {g,n} = play that game n times, {days} = play on that many days */
+const PET_ITEMS={
+  hat:[['none','Nothing',0],['sprout','Sprout',1],['beanie','Beanie',3],['phones','Headphones',{g:'bird',n:5}],['cap','Grad cap',14],['wizard','Wizard hat',30],['bulb','Big idea',60]],
+  eyes:[['none','Nothing',0],['round','Round glasses',{g:'xw',n:5}],['square','Smart specs',{g:'sudo',n:5}],['goggles','Lab goggles',{g:'odd',n:5}],['monocle','Monocle',{g:'maths',n:10}]],
+  hold:[['none','Nothing',0],['pencil','Pencil',{g:'xw',n:3}],['book','Book',{g:'ana',n:5}],['coffee','Coffee',{days:10}],['flask','Flask',{g:'sort',n:10}],['trophy','Trophy',45]],
+};
+const PLAYS={xw:'Solve',sudo:'Solve',ana:'Solve',sort:'Solve',bird:'Play',odd:'Play',maths:'Play'};
+const PLURAL={xw:'crosswords',sudo:'Sudokus',ana:'Anagrams',sort:'Sunrise Sorts',bird:'Birdsong',odd:'Odd One Out',maths:'Quick Maths'};
+let COUNTS=null; // cached; cleared whenever history changes
+function playCounts(){ if(COUNTS) return COUNTS; const c={days:0}; Object.values(HIST).forEach(d=>{ c.days++; for(const g in d) c[g]=(c[g]||0)+1; }); return COUNTS=c; }
+function ruleMet(rule,c=playCounts(),id){ if(id&&EARNED.includes(id)) return true; return typeof rule==='number'?BEST>=rule:rule.days?c.days>=rule.days:(c[rule.g]||0)>=rule.n; }
+function ruleText(rule){ return typeof rule==='number'?rule+' day streak':rule.days?'Play on '+rule.days+' days':PLAYS[rule.g]+(['bird','odd','maths'].includes(rule.g)?' '+PLURAL[rule.g]+' '+rule.n+' times':' '+rule.n+' '+PLURAL[rule.g]); }
+function ruleLeft(rule,c=playCounts()){ return typeof rule==='number'?'':rule.days?` (${c.days}/${rule.days})`:` (${c[rule.g]||0}/${rule.n})`; }
+let EARNED=store.get('daybreak-unlocked',[]); if(!Array.isArray(EARNED)) EARNED=[]; // once earned, kept for good
+const unlockedIds=()=>{ const c=playCounts(); return Object.values(PET_ITEMS).flat().filter(x=>ruleMet(x[2],c,x[0])).map(x=>x[0]); };
+function favGame(){ const c=playCounts(); let best=null; GAMES.forEach(g=>{ if((c[g.id]||0)>=3&&(!best||c[g.id]>c[best])) best=g.id; }); return best; }
+const PET_MOODS=['egg','happy','hungry','sleepy'];
+let PET={name:'Pip',hat:'none',eyes:'none',hold:'none',...store.get('daybreak-pet',{})};
+let BEST=store.get('daybreak-best',0);
+(function(){ let run=0; for(let i=400;i>=0;i--){ if(HIST[keyAgo(i)]){ run++; if(run>BEST) BEST=run; } else run=0; } store.set('daybreak-best',BEST); })();
+const petLevelFor=d=>{ let l=0; PET_LEVELS.forEach((L,i)=>{ if(d>=L.d) l=i; }); return l; };
+function petState(){ const hatched=Object.keys(HIST).length>0, st=streak(), today=!!HIST[TODAY], yest=!!HIST[keyAgo(1)];
+  const mood=!hatched?'egg':today?'happy':yest?'hungry':'sleepy';
+  return {mood,lv:hatched?Math.max(1,petLevelFor(st)):0,st}; }
+const wearing=slot=>{ const id=PET[slot], it=PET_ITEMS[slot].find(x=>x[0]===id); return it&&ruleMet(it[2],playCounts(),id)?id:'none'; };
+const myPet=()=>{ const s=petState(), a={h:wearing('hat'),e:wearing('eyes'),o:wearing('hold'),l:s.lv,md:s.mood,f:favGame()}; if(shapeOk(PET.shape)) a.b=PET.shape; return a; };
+const itemOk=(slot,id)=>PET_ITEMS[slot].some(x=>x[0]===id);
+function cleanPet(a){ if(!a||typeof a!=='object') return null; const l=Math.min(6,Math.max(0,Math.floor(+a.l||0)));
+  return {h:itemOk('hat',a.h)?a.h:'none',e:itemOk('eyes',a.e)?a.e:'none',o:itemOk('hold',a.o)?a.o:'none',l,md:PET_MOODS.includes(a.md)?a.md:'happy',f:GAME_NAME[a.f]?a.f:null,b:shapeOk(a.b)?a.b:null}; }
+function bumpBest(){ const st=streak(), before=BEST; if(st>BEST){ BEST=st; store.set('daybreak-best',BEST); }
+  const had=store.get('daybreak-unlocked',null), now=unlockedIds(); EARNED=now; store.set('daybreak-unlocked',now);
+  const fresh=had?Object.values(PET_ITEMS).flat().filter(x=>now.includes(x[0])&&!had.includes(x[0])&&x[0]!=='none'):[], lv=PET_LEVELS.find(L=>L.d>before&&L.d<=BEST&&L.d>1);
+  if(fresh.length||lv) setTimeout(()=>toast(lv?PET.name+' is now a '+lv.n+'!':'New for '+PET.name+': '+fresh.map(x=>x[1]).join(', ')),2600); }
+/* a small mark on the belly for the game you play most */
+function favMark(f){ const k=`stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return '<g opacity=".8" transform="translate(0 4)">'+({xw:`<rect x="45" y="70" width="10" height="10" ${k}/><path d="M50 70v10M45 75h10" ${k}/><rect x="45" y="70" width="5" height="5" fill="${INK}"/>`,
+    sudo:`<text x="50" y="80" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}" font-family="sans-serif">6</text>`,
+    ana:`<text x="50" y="80" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}" font-family="sans-serif">A</text>`,
+    bird:`<path d="M48 79V70l6-1.5v8.5" ${k}/><circle cx="46.5" cy="79" r="2" fill="${INK}"/><circle cx="52.5" cy="77" r="2" fill="${INK}"/>`,
+    maths:`<path d="M50 70v10M45 75h10" ${k} stroke-width="2.4"/>`,
+    odd:`<path d="M44 75q6-6 12 0q-6 6-12 0z" ${k}/><circle cx="50" cy="75" r="1.8" fill="${INK}"/>`,
+    sort:`<circle cx="46" cy="78" r="2.2" fill="${INK}"/><circle cx="50" cy="74" r="2.2" fill="${INK}"/><circle cx="54" cy="70" r="2.2" fill="${INK}"/>`}[f]||'')+'</g>'; }
+/* drawn on a 100x100 grid; the body sits low so hats fit on top */
+const INK='#24123a';
+function petSVG(a,c){
+  const L=a.l||0, md=a.md||'happy', st=`stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  let s=`<svg viewBox="0 0 100 100" aria-hidden="true">`;
+  if(md==='egg'||L===0){
+    s+=`<ellipse cx="50" cy="60" rx="25" ry="31" fill="#fff6ec" ${st}/><circle cx="40" cy="50" r="5" fill="${c}"/><circle cx="61" cy="69" r="6" fill="${c}"/><circle cx="57" cy="41" r="3.5" fill="${c}"/><circle cx="41" cy="77" r="3" fill="${c}"/>
+      <path d="M27 62l7-5 6 6 6-6 6 6 6-6 6 6 5-4" fill="none" ${st} stroke-width="2.5"/></svg>`; return s; }
+  if(L>=4) s+=`<path d="M14 34l2-6 2 6 6 2-6 2-2 6-2-6-6-2z" fill="#ffc531" stroke="${INK}" stroke-width="1.3"/>`;
+  if(L>=5) s+=`<path d="M86 50l1.6-4.5 1.6 4.5 4.5 1.6-4.5 1.6-1.6 4.5-1.6-4.5-4.5-1.6z" fill="#ffc531" stroke="${INK}" stroke-width="1.2"/>`;
+  if(L>=6) s+=`<path d="M80 22l1.4-4 1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
+  // feet, body, belly, cheeks
+  s+=`<ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/>`;
+  const geo=a.b?bodyGeo(a.b,L):null, top=geo?geo.top:64-(26+L*.4), dy=Math.max(-8,Math.min(6,top-38)).toFixed(1);
+  if(geo) s=s.replace(/<ellipse cx="40" cy="91"[^>]*\/><ellipse cx="60" cy="91"[^>]*\/>/,`<g transform="translate(0 ${(geo.bottom-89).toFixed(1)})"><ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/></g>`);
+  s+=geo?`<path d="${geo.d}" fill="${c}" ${st}/>`:`<ellipse cx="50" cy="64" rx="${27+L}" ry="${26+L*.4}" fill="${c}" ${st}/>`;
+  s+=`<ellipse cx="50" cy="74" rx="15" ry="11" fill="#fff" opacity=".35"/>`;
+  if(a.f&&L>=2) s+=favMark(a.f);
+  if(a.h==='none'&&L<=2) s+=`<path d="M49 ${(+top+2).toFixed(1)}q-6-9 2-12q-1 5 4 7" fill="none" ${st} stroke-width="2.5"/>`;
+  s+=`<circle cx="33" cy="67" r="4" fill="#f0508a" opacity=".45"/><circle cx="67" cy="67" r="4" fill="#f0508a" opacity=".45"/>`;
+  // eyes and mouth by mood
+  if(md==='happy') s+=`<path d="M37 60q4-6 8 0M55 60q4-6 8 0" fill="none" ${st}/><path d="M44 68q6 6 12 0" fill="none" ${st}/>`;
+  else if(md==='hungry') s+=`<circle cx="41" cy="59" r="4.2" fill="${INK}"/><circle cx="59" cy="59" r="4.2" fill="${INK}"/><circle cx="42.5" cy="57.4" r="1.4" fill="#fff"/><circle cx="60.5" cy="57.4" r="1.4" fill="#fff"/><ellipse cx="50" cy="70" rx="3.5" ry="4" fill="${INK}"/>`;
+  else s+=`<path d="M37 60h8M55 60h8" fill="none" ${st}/><path d="M46 70h8" fill="none" ${st}/>`;
+  // eyewear
+  const lens='fill="#fff" fill-opacity=".3"';
+  if(a.e==='round') s+=`<circle cx="41" cy="59" r="8.5" ${lens} ${st} stroke-width="2.5"/><circle cx="59" cy="59" r="8.5" ${lens} ${st} stroke-width="2.5"/><path d="M49.5 59h1M32.5 58l-6-3M67.5 58l6-3" ${st} stroke-width="2.5"/>`;
+  else if(a.e==='square') s+=`<rect x="31" y="53" width="18" height="13" rx="3" ${lens} ${st} stroke-width="2.5"/><rect x="51" y="53" width="18" height="13" rx="3" ${lens} ${st} stroke-width="2.5"/><path d="M49 58h2M31 57l-6-2M69 57l6-2" ${st} stroke-width="2.5"/>`;
+  else if(a.e==='goggles') s+=`<path d="M22 58h56" stroke="${INK}" stroke-width="5"/><circle cx="41" cy="59" r="9.5" fill="#9fe3ff" fill-opacity=".6" ${st}/><circle cx="59" cy="59" r="9.5" fill="#9fe3ff" fill-opacity=".6" ${st}/>`;
+  else if(a.e==='monocle') s+=`<circle cx="59" cy="59" r="9" ${lens} ${st} stroke-width="2.5"/><path d="M66 64q8 10 0 22" fill="none" stroke="#ffc531" stroke-width="2"/>`;
+  // headwear, sitting on top of the body
+  s+=`<g transform="translate(0 ${dy})">`;
+  if(a.h==='sprout') s+=`<path d="M50 39v-11" ${st}/><path d="M50 30q-13-1-14-11q12 0 14 11z" fill="#3bc9a0" ${st} stroke-width="2.5"/><path d="M50 28q11-4 13-13q-13 1-13 13z" fill="#3bc9a0" ${st} stroke-width="2.5"/>`;
+  else if(a.h==='beanie') s+=`<path d="M24 50q0-25 26-25t26 25z" fill="#f0508a" ${st}/><rect x="22" y="45" width="56" height="9" rx="4.5" fill="#fff6ec" ${st}/><circle cx="50" cy="22" r="5" fill="#fff6ec" ${st}/>`;
+  else if(a.h==='phones') s+=`<path d="M21 62q0-35 29-35t29 35" fill="none" stroke="${INK}" stroke-width="4.5"/><rect x="14" y="54" width="12" height="18" rx="5" fill="#ff5b1f" ${st}/><rect x="74" y="54" width="12" height="18" rx="5" fill="#ff5b1f" ${st}/>`;
+  else if(a.h==='cap') s+=`<path d="M34 37v8q16 7 32 0v-8" fill="${INK}"/><path d="M50 22l31 11-31 11-31-11z" fill="${INK}" ${st} stroke-width="2"/><path d="M79 33v15" stroke="#ffc531" stroke-width="2.5"/><circle cx="79" cy="49" r="3.2" fill="#ffc531"/>`;
+  else if(a.h==='wizard') s+=`<path d="M29 43l21-39 21 39z" fill="#9b7bff" ${st}/><path d="M23 43h54" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M47 22l1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5z" fill="#ffc531"/><circle cx="57" cy="33" r="2" fill="#ffc531"/>`;
+  else if(a.h==='bulb') s+=`<path d="M50 3v-0M33 10l-5-4M67 10l5-4M30 19h-6M70 19h6" ${st} stroke-width="2.5"/><circle cx="50" cy="18" r="10" fill="#ffc531" ${st}/><rect x="45" y="27" width="10" height="7" rx="2" fill="#fff6ec" ${st} stroke-width="2.5"/>`;
+  s+='</g>';
+  // something to hold
+  if(a.o==='pencil') s+=`<g transform="rotate(-30 82 76)"><rect x="78" y="58" width="9" height="28" fill="#ffc531" ${st} stroke-width="2.5"/><path d="M78 86l4.5 8 4.5-8z" fill="#fff6ec" ${st} stroke-width="2.5"/><rect x="78" y="53" width="9" height="6" fill="#f0508a" ${st} stroke-width="2.5"/></g>`;
+  else if(a.o==='book') s+=`<rect x="62" y="70" width="30" height="21" rx="2" fill="#3d6cf0" ${st} stroke-width="2.5"/><path d="M77 70v21" ${st} stroke-width="2"/><path d="M66 76h7M66 81h7" stroke="#fff" stroke-width="2"/>`;
+  else if(a.o==='coffee') s+=`<path d="M76 66q-2-4 0-7M82 66q-2-4 0-7" fill="none" stroke="#6a5a78" stroke-width="2" stroke-linecap="round"/><rect x="70" y="70" width="18" height="19" rx="3" fill="#fff6ec" ${st} stroke-width="2.5"/><path d="M88 74q7 0 7 5.5t-7 5.5" fill="none" ${st} stroke-width="2.5"/><rect x="70" y="76" width="18" height="5" fill="#ff5b1f"/>`;
+  else if(a.o==='flask') s+=`<path d="M77 62v9l-8 15q-1 4 3 4h16q4 0 3-4l-8-15v-9z" fill="#e8fff6" ${st} stroke-width="2.5"/><path d="M71.5 81h17l2.5 5q1 4-3 4h-16q-4 0-3-4z" fill="#3bc9a0"/><path d="M74 62h12" ${st} stroke-width="2.5"/><circle cx="80" cy="56" r="2" fill="#3bc9a0"/><circle cx="84" cy="50" r="1.5" fill="#3bc9a0"/>`;
+  else if(a.o==='trophy') s+=`<path d="M70 63h20v8q0 10-10 10t-10-10z" fill="#ffc531" ${st} stroke-width="2.5"/><path d="M70 66h-4q0 6 5 7M90 66h4q0 6-5 7" fill="none" ${st} stroke-width="2"/><path d="M80 81v6M73 90h14" ${st} stroke-width="2.5"/>`;
+  if(md==='sleepy') s+=`<text x="6" y="56" font-size="13" font-weight="800" fill="${INK}" font-family="sans-serif">z</text><text x="12" y="45" font-size="10" font-weight="800" fill="${INK}" font-family="sans-serif">z</text>`;
+  return s+'</svg>'; }
+/* an avatar circle: your Dawnling, a teammate's, or their first letter for older versions */
+function avHTML(p,extra=''){ const a=p.me?myPet():p.a;
+  if(!a) return `<span class="av" style="background:${p.c}">${esc(String(p.n||'?')[0].toUpperCase())}${extra}</span>`;
+  return `<span class="av pet" title="${esc(p.n||'')}">${petSVG(a,p.c)}${extra}</span>`; }
+const myPetSVG=()=>petSVG(myPet(),SWATCH[myColor]);
+function petLine(){ const s=petState(), n=esc(PET.name);
+  return s.mood==='egg'?`Play any game today to hatch ${n}.`:s.mood==='happy'?`${n} is full of puzzles. ${s.st} day streak!`:s.mood==='hungry'?`${n} is hungry. Play a game to keep your ${s.st} day streak.`:`${n} nodded off. Play a game to wake them up.`; }
+function renderPetStrip(){ const s=petState(), el=$('t-pet'); el.className='card petstrip tap '+s.mood;
+  el.innerHTML=`<span class="pic">${myPetSVG()}</span><span class="t"><b>${esc(PET.name)} · ${PET_LEVELS[s.lv].n}</b><small>${petLine()}</small></span><span class="go">Dress up ›</span>`; }
+let petSlot='hat';
+function renderPet(){
+  const s=petState(), lv=PET_LEVELS[s.lv], next=PET_LEVELS[s.lv+1];
+  $('pet-big').innerHTML=myPetSVG(); $('pet-big').classList.toggle('bob',s.mood==='happy'&&!reduce);
+  $('pet-say').textContent=s.mood==='sleepy'?'Zzz…':s.mood==='hungry'?'Feed me a puzzle!':lv.say;
+  if(document.activeElement!==$('pet-name')) $('pet-name').value=PET.name;
+  $('pet-lv').textContent=lv.n; $('pet-mood').textContent=petLine().replace(/&#\d+;/g,m=>String.fromCharCode(+m.slice(2,-1)));
+  const from=s.mood==='egg'?0:lv.d;
+  if(next){ const need=next.d-s.st; $('pet-next').textContent=s.mood==='egg'?'Hatches after your first game':need+' more day'+(need===1?'':'s')+' to '+next.n;
+    $('pet-bar').style.width=Math.min(100,Math.max(4,(s.st-from)/(next.d-from)*100))+'%'; }
+  else { $('pet-next').textContent='Top level. Keep it going!'; $('pet-bar').style.width='100%'; }
+  $('pet-st').textContent='Best streak '+BEST;
+  document.querySelectorAll('#pet-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.slot===petSlot));
+  if(petSlot==='col'){ $('pet-items').innerHTML=SWATCH.map((c,i)=>`<button class="witem sw tap${i===myColor?' on':''}" data-col="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===myColor}"><i style="background:${c}"></i></button>`).join(''); return; }
+  const key={hat:'h',eyes:'e',hold:'o'}[petSlot], base={...myPet(),md:'happy',l:Math.max(1,s.lv)};
+  const cnt=playCounts();
+  $('pet-items').innerHTML=PET_ITEMS[petSlot].map(([id,name,rule])=>{ const locked=!ruleMet(rule,cnt,id), on=PET[petSlot]===id;
+    return `<button class="witem tap${on?' on':''}${locked?' locked':''}" data-item="${id}" aria-pressed="${on}" ${locked?`aria-label="${name}. ${ruleText(rule)} to unlock"`:''}><span class="pic">${petSVG({...base,[key]:id},SWATCH[myColor])}</span>${name}${locked?`<small>🔒 ${ruleText(rule)}${ruleLeft(rule,cnt)}</small>`:''}</button>`; }).join(''); }
+SCREEN_HOOKS.pet=renderPet;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-pet]'); if(b){ $('pet-back').dataset.back=b.dataset.pet; show('pet'); } });
+$('pet-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-slot]'); if(b){ petSlot=b.dataset.slot; renderPet(); } });
+$('pet-items').addEventListener('click',e=>{ const c=e.target.closest('[data-col]'); if(c){ myColor=+c.dataset.col; save(); renderPet(); return; }
+  const b=e.target.closest('[data-item]'); if(!b) return; const it=PET_ITEMS[petSlot].find(x=>x[0]===b.dataset.item);
+  if(!ruleMet(it[2],undefined,it[0])){ anim(b,'shake'); toast(ruleText(it[2])+' to unlock '+it[1]); return; }
+  PET[petSlot]=it[0]; store.set('daybreak-pet',PET); liveSoon(); renderPet(); anim($('pet-big'),'pop'); });
+$('pet-name').addEventListener('change',()=>{ PET.name=clean($('pet-name').value,12)||'Pip'; store.set('daybreak-pet',PET); renderPet(); });
+$('pet-name').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('pet-name').blur(); });
+
+/* ---------- Draw your Dawnling: your sketch becomes its body, tidied into Daybreak's style ---------- */
+const SHAPE_N=24;
+function shapeFromStrokes(strokes){ // strokes in a 600x600 box -> 24 radii (45..100), or null if too small
+  const pts=[]; strokes.forEach(s=>{ for(let i=0;i<s.length;i++){ pts.push(s[i]); if(i){ const [x0,y0]=s[i-1],[x1,y1]=s[i], n=Math.ceil(Math.hypot(x1-x0,y1-y0)/4); for(let k=1;k<n;k++) pts.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n]); } } });
+  if(pts.length<6) return null;
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  if(x1-x0<90&&y1-y0<90) return null;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2, R=Array(SHAPE_N).fill(0);
+  pts.forEach(([x,y])=>{ const k=((Math.round(Math.atan2(y-cy,x-cx)/(2*Math.PI)*SHAPE_N)%SHAPE_N)+SHAPE_N)%SHAPE_N, d=Math.hypot(x-cx,y-cy); if(d>R[k]) R[k]=d; });
+  for(let k=0;k<SHAPE_N;k++) if(!R[k]){ let a=1,b=1; while(!R[(k-a+SHAPE_N)%SHAPE_N]&&a<SHAPE_N) a++; while(!R[(k+b)%SHAPE_N]&&b<SHAPE_N) b++; R[k]=(R[(k-a+SHAPE_N)%SHAPE_N]*b+R[(k+b)%SHAPE_N]*a)/(a+b); }
+  const S=R.map((r,k)=>(R[(k+SHAPE_N-1)%SHAPE_N]+2*r+R[(k+1)%SHAPE_N])/4), mx=Math.max(...S);
+  return S.map(r=>Math.round(Math.max(.45,r/mx)*100)); }
+const shapeOk=b=>Array.isArray(b)&&b.length===SHAPE_N&&b.every(v=>Number.isInteger(v)&&v>=45&&v<=100);
+function bodyGeo(b,L){ const P=b.map((r,k)=>{ const a=k/SHAPE_N*2*Math.PI; return [Math.cos(a)*r,Math.sin(a)*r]; });
+  const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]), w=Math.max(...xs)-Math.min(...xs), h=Math.max(...ys)-Math.min(...ys), sc=Math.min(58/w,56/h)*(1+L*.015);
+  const mx=(Math.max(...xs)+Math.min(...xs))/2, my=(Math.max(...ys)+Math.min(...ys))/2, Q=P.map(([x,y])=>[50+(x-mx)*sc,64+(y-my)*sc]), n=Q.length, f=v=>v.toFixed(1);
+  let d=`M${f(Q[0][0])} ${f(Q[0][1])}`;
+  for(let i=0;i<n;i++){ const p0=Q[(i-1+n)%n],p1=Q[i],p2=Q[(i+1)%n],p3=Q[(i+2)%n];
+    d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`; }
+  return {d:d+'Z',top:Math.min(...Q.map(q=>q[1])),bottom:Math.max(...Q.map(q=>q[1]))}; }
+let DR={strokes:[],cur:null,from:'pet'};
+let drawRAF=0; const drawSoon=()=>{ if(!drawRAF) drawRAF=requestAnimationFrame(()=>{ drawRAF=0; drawCanvas(); }); };
+function drawCanvas(){ const c=$('dr-c'), g=c.getContext('2d'); g.clearRect(0,0,600,600);
+  g.setLineDash([14,14]); g.strokeStyle='rgba(36,18,58,.18)'; g.lineWidth=4; g.beginPath(); g.arc(300,320,200,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+  g.strokeStyle=INK; g.lineWidth=12; g.lineCap='round'; g.lineJoin='round';
+  DR.strokes.forEach(s=>{ g.beginPath(); s.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); if(s.length===1) g.lineTo(s[0][0]+.1,s[0][1]); g.stroke(); });
+  const b=DR.strokes.length?shapeFromStrokes(DR.strokes):null; DR.shape=b;
+  $('dr-prev').innerHTML=b?petSVG({...myPet(),b,md:'happy',l:Math.max(1,petState().lv)},SWATCH[myColor]):'<span>Your Dawnling shows up here</span>';
+  $('dr-use').disabled=!b; $('dr-hint').hidden=!!DR.strokes.length; }
+function openDraw(from){ DR={strokes:[],cur:null,from}; $('dr-back').dataset.back=from; show('draw'); }
+SCREEN_HOOKS.draw=drawCanvas;
+(function(){ const c=$('dr-c'), at=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*600]; };
+  c.addEventListener('pointerdown',e=>{ e.preventDefault(); c.setPointerCapture&&c.setPointerCapture(e.pointerId); DR.cur=[at(e)]; DR.strokes.push(DR.cur); drawCanvas(); });
+  c.addEventListener('pointermove',e=>{ if(!DR.cur) return; const p=at(e), q=DR.cur[DR.cur.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>3){ DR.cur.push(p); drawSoon(); } });
+  const end=()=>{ DR.cur=null; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end); })();
+$('dr-clear').onclick=()=>{ DR.strokes=[]; drawCanvas(); };
+$('dr-undo').onclick=()=>{ DR.strokes.pop(); drawCanvas(); };
+$('dr-use').onclick=()=>{ if(!DR.shape){ toast('Draw a bit bigger'); return; } PET.shape=DR.shape; store.set('daybreak-pet',PET); liveSoon(); toast('Say hello to '+PET.name+'!'); show(DR.from); };
+$('dr-round').onclick=()=>{ delete PET.shape; store.set('daybreak-pet',PET); liveSoon(); toast('Back to the classic round shape'); show(DR.from); };
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-draw]'); if(b) openDraw(b.dataset.draw); });
+
+/* ---------- Music picker: five generated tracks, all light and upbeat ---------- */
+const TRACKS=[
+  {id:'sunrise',name:'Sunrise',desc:'Plucky and bright',ic:'☀️',bpm:104},
+  {id:'marimba',name:'Marimba',desc:'Sunny and bouncy',ic:'🌴',bpm:116},
+  {id:'piano',name:'Piano',desc:'Gentle and flowing',ic:'🎹',bpm:88},
+  {id:'lofi',name:'Lo-fi',desc:'Warm, with a soft beat',ic:'☕',bpm:80},
+  {id:'chimes',name:'Chimes',desc:'Floaty and calm',ic:'🎐',bpm:76},
+];
+let TRACK='sunrise';
+const trackName=()=>(TRACKS.find(t=>t.id===TRACK)||TRACKS[0]).name;
+function tone2(f,t,vol,dur,{type='sine',harm=0,hType='triangle',hMul=2,attack=.008}={}){
+  const o=audio.createOscillator(),g=audio.createGain(); o.type=type; o.frequency.value=f; o.connect(g);
+  if(harm){ const o2=audio.createOscillator(),g2=audio.createGain(); o2.type=hType; o2.frequency.value=f*hMul; g2.gain.value=harm; o2.connect(g2).connect(g); o2.start(t); o2.stop(t+dur+.05); }
+  g.connect(pad.out); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack); g.gain.exponentialRampToValueAtTime(.0008,t+dur); o.start(t); o.stop(t+dur+.05); }
+let NOISE=null;
+function hat(t,vol,dur=.05,hp=7000){ if(!NOISE){ const n=audio.sampleRate*.3|0; NOISE=audio.createBuffer(1,n,audio.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1; }
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(); s.buffer=NOISE; f.type='highpass'; f.frequency.value=hp;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+dur); s.connect(f).connect(g).connect(pad.out); s.start(t); s.stop(t+dur+.02); }
+function thump(t,vol){ const o=audio.createOscillator(),g=audio.createGain(); o.frequency.setValueAtTime(95,t); o.frequency.exponentialRampToValueAtTime(48,t+.12);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+.22); o.connect(g).connect(pad.out); o.start(t); o.stop(t+.25); }
+const PENTA=[72,74,76,79,81,84,86,88];
+const PLAY={ // one 8th-note step at time t; bar = which chord, n = step in bar
+  sunrise(bar,n,t){ const ch=PROG[bar], pat=[0,2,1,3,2,1,3,2]; pluck(midi(ch[pat[n]]+12),t,.07); if(n===0) pluck(midi(ch[0]-12),t,.08,.9); if(n===4) pluck(midi(ch[2]-12),t,.05,.6); },
+  marimba(bar,n,t){ const ch=[[53,57,60,65],[48,52,55,60],[50,53,57,62],[46,50,53,58]][bar], hit={0:0,1:2,3:3,4:1,6:2,7:3};
+    if(n in hit) tone2(midi(ch[hit[n]]+12),t,.09,.28,{harm:.3,hType:'sine',hMul:4,attack:.004}); if(n===0||n===5) tone2(midi(ch[0]-12),t,.09,.4,{attack:.005}); if(n%2) hat(t,.012,.03); },
+  piano(bar,n,t){ const ch=[[62,66,69,74],[57,61,64,69],[59,62,66,71],[55,59,62,67]][bar], pat=[0,1,2,3,2,1,2,3];
+    tone2(midi(ch[pat[n]]),t,.06,1.1,{type:'triangle',harm:.12,hType:'sine',hMul:2,attack:.006}); if(n===0) tone2(midi(ch[0]-12),t,.07,1.8,{harm:.1,attack:.01}); },
+  lofi(bar,n,t){ const ch=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]][bar];
+    if(n===0) ch.forEach(m=>tone2(midi(m),t,.028,1.9,{type:'triangle',attack:.06})); if(n===3||n===6) tone2(midi(ch[3]+12),t,.03,.35,{attack:.01});
+    if(n===0||n===5) thump(t,.16); if(n===2||n===6) hat(t,.03,.12,1800); hat(t,n%2?.014:.008,.04); if(n===0||n===4) tone2(midi(ch[0]-12),t,.07,.7,{attack:.02}); },
+  chimes(bar,n,t){ const r=Math.sin((pad.step+1)*12.9898)*43758.5453%1, x=Math.abs(r);
+    if(n===0) [48,55,64].forEach((m,k)=>tone2(midi(m+[0,-2,-3,-5][bar]),t,.022,3.6,{attack:.5})); if(n%2===0||x>.6) tone2(midi(PENTA[Math.floor(x*PENTA.length)]),t,.045,1.6,{harm:.25,hType:'sine',hMul:3,attack:.004}); },
+};
+function openSheet(){ renderSheet(); $('sheet').classList.add('on'); $('sheet').setAttribute('aria-hidden','false'); }
+function closeSheet(){ $('sheet').classList.remove('on'); $('sheet').setAttribute('aria-hidden','true'); }
+function renderSheet(){ const playing=!!pad;
+  $('sheet-list').innerHTML=TRACKS.map(t=>`<button class="track tap${t.id===TRACK?' on':''}${playing?' playing':''}" data-track="${t.id}" aria-pressed="${t.id===TRACK}"><span class="ic" style="background:#fff6ec">${t.ic}</span><span class="t"><b>${t.name}</b><small>${t.desc}</small></span><span class="bars on"><i></i><i></i><i></i><i></i></span></button>`).join(''); }
+$('sheet').addEventListener('click',e=>{ if(e.target.closest('[data-close]')){ closeSheet(); return; }
+  const b=e.target.closest('[data-track]'); if(!b) return; TRACK=b.dataset.track; padStop(true);
+  if(!$('p-music').classList.contains('on')) $('p-music').click(); else musicFor(current); save(); renderSheet(); });
+$('t-mpick').onclick=openSheet; $('p-mpick').onclick=openSheet;
+
+/* ---------- Quiz room: a live quiz for friends, through one ntfy.sh topic per room ---------- */
+const QZ_N=8, QZ_SECS=15, QZ_COL=['var(--pink)','var(--blue)','var(--sun)','var(--mint)'], QZ_SH=['▲','◆','●','■'];
+let QZ=null, QZ_INVITE=null;
+const qzURL=c=>'https://ntfy.sh/daybreak-q-'+c;
+const qzCode=()=>{ const a='abcdefghjkmnpqrstuvwxyz23456789', r=new Uint8Array(6); crypto.getRandomValues(r); return [...r].map(x=>a[x%a.length]).join(''); };
+function qzQuestions(code){ const r=seeded('quiz:'+code), ri=n=>Math.floor(r()*n), sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=ri(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const near=(ans,spread)=>{ const o=new Set([ans]); while(o.size<4){ const v=ans+(ri(2)?1:-1)*(1+ri(spread)); if(v>0) o.add(v); } return sh([...o]).map(String); };
+  return sh(['maths','maths','ana','ana','word','word','seq','seq']).map(t=>{
+    if(t==='maths'){ const a=3+ri(10), b=3+ri(10), c=1+ri(25), ans=a*b+c; return {k:'Quick maths',q:`${a} × ${b} + ${c}`,o:near(ans,12),a:String(ans)}; }
+    if(t==='ana'){ const pool=DATA.ana.map(x=>x[0]), w=pool[ri(pool.length)]; let s; do s=sh([...w]).join(''); while(s===w); const o=new Set([w]); while(o.size<4) o.add(pool[ri(pool.length)]);
+      return {k:'Unscramble',q:s.toUpperCase(),o:sh([...o]).map(x=>x.toUpperCase()),a:w.toUpperCase()}; }
+    if(t==='word'){ const W=DATA.words, w=W[ri(W.length)], o=new Set([w]); while(o.size<4) o.add(W[ri(W.length)]); const cut=m=>m.length>64?m.slice(0,62).replace(/[\s,;]+\S*$/,'')+'…':m;
+      return {k:'What does it mean?',q:w[0],o:sh([...o]).map(x=>cut(x[3])),a:cut(w[3]),long:true}; }
+    const kind=ri(3), s0=1+ri(9), d=2+ri(6); let seq;
+    if(kind===0) seq=[0,1,2,3,4].map(i=>s0+d*i); else if(kind===1) seq=[0,1,2,3,4].map(i=>s0*2**i); else { seq=[s0,s0+d]; while(seq.length<5) seq.push(seq[seq.length-1]+seq[seq.length-2]); }
+    const ans=seq.pop(); return {k:'What comes next?',q:seq.join(', ')+', ?',o:near(ans,Math.max(4,Math.round(ans/4))),a:String(ans)}; }); }
+const qzMe=()=>({n:NAME.slice(0,16),c:SWATCH[myColor],a:myPet()});
+function qzSend(d){ if(!QZ) return; fetch(qzURL(QZ.code),{method:'POST',body:JSON.stringify({v:1,id:LIVE_ID,...d})}).catch(()=>{}); }
+function qzOpen(code,host){ qzClose(); if(QZ_INVITE&&QZ_INVITE.code===code) QZ_INVITE=null;
+  QZ={code,host,hostId:host?LIVE_ID:null,skew:null,held:[],seen:new Set(),players:{},ans:{},i:-1,phase:'lobby',qs:qzQuestions(code),t0:0,gain:{}};
+  QZ.players[LIVE_ID]={...qzMe(),h:host,me:true};
+  qzSend({t:'hi',h:host?1:0,...qzMe()});
+  if(host&&TEAM) fetch(topicURL(),{method:'POST',body:JSON.stringify({v:2,t:'quiz',id:LIVE_ID,from:NAME,code})}).catch(()=>{});
+  qzListen(); QZ.tick=setInterval(qzTick,200); const me=QZ; setTimeout(()=>{ if(QZ===me&&me.skew==null){ me.skew=0; const h=me.held; me.held=[]; h.forEach(([x,t])=>qzOn(x,t)); } },4000); show('qz'); }
+function qzClose(){ if(!QZ) return; if(QZ.phase!=='final') qzSend({t:'bye'}); try{ QZ.es&&QZ.es.close(); }catch(e){} clearInterval(QZ.tick); clearTimeout(QZ.boardT); QZ=null; }
+function qzListen(){ const q=QZ; try{ const es=new EventSource(qzURL(q.code)+'/sse?since=all'); q.es=es;
+  es.onmessage=e=>{ if(QZ!==q) return; try{ const ev=JSON.parse(e.data); if(ev.event==='message'&&!q.seen.has(ev.id)){ q.seen.add(ev.id); qzOn(JSON.parse(ev.message),ev.time); } }catch(err){} }; }catch(e){} }
+function qzOn(d,time){ if(!QZ||!d||typeof d.id!=='string') return; const q=QZ;
+  if(d.t==='hi'){ if(d.id===LIVE_ID&&time){ q.skew=Date.now()/1000-time; const held=q.held; q.held=[]; held.forEach(([x,t])=>qzOn(x,t)); } const fresh=!q.players[d.id]; q.players[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),h:!!d.h,me:d.id===LIVE_ID};
+    if(d.h&&!q.hostId) q.hostId=d.id; if(fresh) q.pop=d.id; }
+  else if(d.t==='go'&&d.id===q.hostId){ const i=Math.floor(+d.i); if(!(i>=0&&i<QZ_N)||i<=q.i) return;
+    if(time&&q.skew==null){ q.held.push([d,time]); return; } // wait until we know how far this phone's clock is from the server's
+    const age=time?Math.max(0,Date.now()/1000-time-q.skew):0; q.i=i; q.t0=Date.now()-(age>3?age*1000:0); q.ans[i]=q.ans[i]||{}; q.phase='q'; q.picked=null;
+    if(age>QZ_SECS) return qzReveal(); }
+  else if(d.t==='ans'){ const i=Math.floor(+d.i), k=Math.floor(+d.k), ms=Math.max(0,Math.min(QZ_SECS*1000,+d.ms||0)); if(!(i>=0&&i<QZ_N)||!(k>=0&&k<4)) return;
+    q.ans[i]=q.ans[i]||{}; if(q.ans[i][d.id]==null) q.ans[i][d.id]={k,ms};
+    if(q.phase==='q'&&i===q.i&&Object.keys(q.players).every(id=>q.ans[i][id])) return qzReveal(); }
+  else if(d.t==='bye'){ if(d.id===LIVE_ID) return; delete q.players[d.id]; if(d.id===q.hostId&&q.phase!=='final'){ q.hostGone=true; clearTimeout(q.boardT); }
+    else if(q.phase==='q'&&q.ans[q.i]&&Object.keys(q.players).every(id=>q.ans[q.i][id])) return qzReveal(); }
+  else if(d.t==='end'&&d.id===q.hostId){ q.phase='final'; clearTimeout(q.boardT); }
+  else if(d.t==='again'&&d.id===q.hostId&&d.id!==LIVE_ID&&/^[a-z0-9]{6}$/.test(d.code||'')){ q.again=d.code; }
+  else return;
+  if(current==='qz') renderQz(); }
+const qzPts=(i,id)=>{ const a=QZ.ans[i]&&QZ.ans[i][id], Q=QZ.qs[i]; return a&&Q.o[a.k]===Q.a?Math.round(1000-500*a.ms/(QZ_SECS*1000)):0; };
+function qzTotals(upto){ return Object.entries(QZ.players).map(([id,p])=>{ let t=0; for(let i=0;i<=upto;i++) t+=qzPts(i,id); return {id,...p,t,g:upto>=0?qzPts(upto,id):0}; }).sort((a,b)=>b.t-a.t||a.n.localeCompare(b.n)); }
+function qzTick(){ if(!QZ||QZ.phase!=='q') return; const left=QZ_SECS-(Date.now()-QZ.t0)/1000;
+  if(current==='qz'){ $('qz-t').textContent=Math.max(0,Math.ceil(left)); const bar=$('qz-bar'); if(bar) bar.style.width=Math.max(0,left/QZ_SECS*100)+'%'; }
+  if(left<=0) qzReveal(); }
+function qzReveal(){ const q=QZ; if(!q||q.phase!=='q') return; q.phase='reveal'; const mine=q.ans[q.i]&&q.ans[q.i][LIVE_ID], Q=q.qs[q.i];
+  if(mine&&Q.o[mine.k]===Q.a) tone(1046.5,180); if(current==='qz') renderQz();
+  clearTimeout(q.boardT); q.boardT=setTimeout(()=>{ if(QZ===q&&q.phase==='reveal'){ q.phase='board'; if(current==='qz') renderQz(); } },2600); }
+function qzNext(){ if(!QZ||QZ.hostId!==LIVE_ID) return; const i=QZ.i+1;
+  if(i>=QZ_N){ qzSend({t:'end'}); qzOn({t:'end',id:LIVE_ID}); return; }
+  qzSend({t:'go',i}); qzOn({t:'go',id:LIVE_ID,i}); }
+function qzRow(p,i,gain){ return `<div class="qrow${p.me?' me':''}"><span class="rk">${i+1}</span>${avHTML(p)}<span class="nm">${esc(p.n)}${p.me?' (you)':''}</span><span class="pt">${p.t}</span>${gain&&p.g?`<span class="gain">+${p.g}</span>`:''}</div>`; }
+function renderQz(){ const b=$('qz-body'), q=QZ; $('qz-t').style.visibility=q&&q.phase==='q'?'visible':'hidden';
+  if(!q){
+    b.innerHTML=`<h1 class="gtitle">Play live with friends</h1><p class="gsub">Eight quick questions, everyone at the same time. Fastest right answers score most.</p>
+      ${QZ_INVITE?`<button class="card qzcard inv tap" data-qjoin="${QZ_INVITE.code}" style="margin-top:16px"><span class="ic">🎉</span><span class="t"><b>${esc(QZ_INVITE.from)}’s room is open</b><small>Room ${QZ_INVITE.code.toUpperCase()}</small></span><span class="go">Join ›</span></button>`:''}
+      <button class="btn tap" id="qz-new" style="margin-top:18px">Start a room</button>
+      <div class="card" style="margin-top:14px;padding:14px 16px"><label class="caps mute" for="qz-code" style="font-size:12px">Got a room code?</label>
+      <form class="addrow qj" id="qz-jform"><input id="qz-code" maxlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off"><button class="tap">Join</button></form></div>
+      <p class="mute" style="font-size:13px;margin-top:14px">Quiz scores are just for fun. They don’t count toward your streak or the leaderboard.</p>`; return; }
+  const host=q.hostId===LIVE_ID, ps=Object.entries(q.players).map(([id,p])=>({id,...p}));
+  if(q.hostGone){ $('qz-t').style.visibility='hidden'; b.innerHTML=`<h1 class="gtitle" style="text-align:center;margin-top:30px">The host left the room</h1><p class="gsub" style="text-align:center">Start a new room to keep playing.</p><div class="spacer"></div><div style="display:grid;gap:10px"><button class="btn tap" id="qz-new">Start a new room</button><button class="btn ghost tap" id="qz-leave">Back to today</button></div>`; return; }
+  if(q.phase==='lobby'){
+    b.innerHTML=`<p class="caps mute" style="text-align:center;margin-top:6px">Room code</p><div class="qzcode">${q.code.toUpperCase()}</div>
+      <button class="btn ghost tap" id="qz-share" style="min-height:48px;margin-top:8px">Invite friends</button>
+      <p class="caps mute" style="text-align:center;margin-top:18px">${ps.length} in the room</p>
+      <div class="qzplayers">${ps.map(p=>`<div class="qzp${q.pop===p.id?' pop':''}">${avHTML(p)}<b>${esc(p.n)}</b></div>`).join('')}</div>
+      <div class="spacer"></div>
+      ${host?`<button class="btn tap" id="qz-start">${ps.length>1?'Start the quiz with '+ps.length:'Start the quiz'}</button>`:`<p class="qzwait">Waiting for the host to start…</p>`}`;
+    q.pop=null; return; }
+  const Q=q.qs[q.i], mine=q.ans[q.i]&&q.ans[q.i][LIVE_ID], answered=Object.keys(q.ans[q.i]||{}).length;
+  if(q.phase==='q'||q.phase==='reveal'){
+    const rev=q.phase==='reveal';
+    b.innerHTML=`<p class="qkind">Question ${q.i+1} of ${QZ_N} · ${Q.k}</p><div class="qq">${esc(Q.q)}</div>
+      <div class="qbar"><i id="qz-bar" style="width:${rev?0:Math.max(0,100-(Date.now()-q.t0)/QZ_SECS/10)}%"></i></div>
+      <div class="qopts">${Q.o.map((o,k)=>{ const right=o===Q.a, cls=[rev&&right?'right':'',rev&&!right?'dim':'',!rev&&mine&&mine.k===k?'pick':'',!rev&&mine&&mine.k!==k?'dim':'',Q.long?'long':''].join(' ');
+        return `<button class="qopt tap ${cls}" data-k="${k}" style="background:${QZ_COL[k]}"><span class="sh">${QZ_SH[k]}</span>${esc(o)}</button>`; }).join('')}</div>
+      ${rev?(()=>{ const pts=qzPts(q.i,LIVE_ID); return `<div class="qres">${!mine?'Too slow!':pts?'Correct! +'+pts:'Not this time'}<small>${pts?'Quicker answers score more.':'The answer was '+esc(Q.a)}</small></div>`; })()
+        :`<p class="qzwait">${mine?'Locked in. ':''}${answered} of ${ps.length} answered</p>`}`;
+    return; }
+  if(q.phase==='board'){ const tot=qzTotals(q.i), last=q.i>=QZ_N-1;
+    b.innerHTML=`<h1 class="gtitle" style="text-align:center">${last?'That’s the quiz!':'After question '+(q.i+1)}</h1>
+      <div class="qboard">${tot.slice(0,6).map((p,i)=>qzRow(p,i,true)).join('')}${tot.findIndex(p=>p.me)>5?qzRow(tot.find(p=>p.me),tot.findIndex(p=>p.me),true):''}</div>
+      <div class="spacer"></div>${host?`<button class="btn tap" id="qz-next">${last?'See who won':'Next question'}</button>`:`<p class="qzwait">Waiting for the host…</p>`}`; return; }
+  // final
+  const tot=qzTotals(QZ_N-1), pod=[tot[1],tot[0],tot[2]], H=[70,100,52], col=['#e9ecf1','#f7d774','#f0b98a'];
+  b.innerHTML=`<h1 class="gtitle" style="text-align:center">${tot[0]&&tot[0].me?'You won!':esc(tot[0]?tot[0].n:'')+' wins!'}</h1>
+    <div class="podium">${pod.map((p,k)=>p?`<div>${avHTML(p)}<b>${esc(p.n)}</b><small>${p.t} pts</small><div class="blk" style="height:${H[k]}px;background:${col[k]}">${[2,1,3][k]}</div></div>`:'').join('')}</div>
+    <div class="qboard">${tot.slice(3).map((p,i)=>qzRow(p,i+3)).join('')}</div>
+    <div class="spacer"></div><div style="display:grid;gap:10px">${host?'<button class="btn tap" id="qz-again">New room, same friends</button>':q.again?`<button class="btn tap" data-qjoin="${q.again}">Join the next round</button>`:''}<button class="btn ghost tap" id="qz-leave">Back to today</button></div>`;
+  if(!reduce&&!q.party){ q.party=true; setTimeout(()=>{ const w=b.querySelector('.podium>div:nth-child(2) .av'); if(w&&current==='qz') confetti(w); },300); } }
+SCREEN_HOOKS.qz=renderQz;
+$('qz-body').addEventListener('click',e=>{ const t=e.target;
+  const j=t.closest('[data-qjoin]'); if(j){ qzOpen(j.dataset.qjoin,false); return; }
+  if(t.closest('#qz-new')){ qzOpen(qzCode(),true); return; }
+  if(t.closest('#qz-share')&&QZ){ shareText(`Join my Daybreak quiz. Room code ${QZ.code.toUpperCase()}`,'Daybreak quiz room',SITE+'?quiz='+QZ.code); return; }
+  if(t.closest('#qz-start')||t.closest('#qz-next')){ qzNext(); return; }
+  if(t.closest('#qz-again')&&QZ){ const code=qzCode(); qzSend({t:'again',code}); qzOpen(code,true); return; }
+  if(t.closest('#qz-leave')){ qzClose(); show('today'); return; }
+  const o=t.closest('.qopt'); if(o&&QZ&&QZ.phase==='q'){ const i=QZ.i; QZ.ans[i]=QZ.ans[i]||{}; if(QZ.ans[i][LIVE_ID]) return;
+    const k=+o.dataset.k, ms=Math.min(QZ_SECS*1000,Date.now()-QZ.t0); qzSend({t:'ans',i,k,ms}); qzOn({t:'ans',id:LIVE_ID,i,k,ms}); if(current==='qz') renderQz(); }
+});
+$('qz-body').addEventListener('submit',e=>{ e.preventDefault(); const c=$('qz-code').value.toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!/^[a-z0-9]{6}$/.test(c)){ toast('Room codes have 6 letters and numbers'); return; } qzOpen(c,false); });
+$('qz-back').onclick=()=>{ const had=!!QZ; qzClose(); if(had&&current==='qz') renderQz(); else show('today'); };
+function quizCardHTML(){ const inv=QZ_INVITE&&Date.now()/1000-QZ_INVITE.at<1800;
+  return inv?`<button class="card qzcard inv tap" data-qjoin="${QZ_INVITE.code}"><span class="ic">🎉</span><span class="t"><b>${esc(QZ_INVITE.from)} opened a quiz room</b><small>Eight quick questions, live</small></span><span class="go">Join ›</span></button>`
+    :`<button class="card qzcard tap" data-goto="qz"><span class="ic">⚡</span><span class="t"><b>Quiz room</b><small>A live quiz with friends, everyone at once</small></span><span class="go">Play ›</span></button>`; }
+document.addEventListener('click',e=>{ const j=e.target.closest('[data-qjoin]'); if(j&&!e.target.closest('#qz-body')) qzOpen(j.dataset.qjoin,false); });
+
 /* ---------- Save and restore (this browser only) ---------- */
 const KEY='daybreak-v4';
 let wiping=false;
 function save(){ if(wiping) return; store.set(KEY,{day:TODAY,NAME,ALARM,myColor,off:GAMES.filter(g=>g.off).map(g=>g.id),HAB_ALL,habOn:[...habOn],apps:[...appsOn],
-  music:$('p-music').classList.contains('on'),hints:HINTS,S,X:X&&X.day===TODAY?{day:X.day,letters:X.letters,cur:X.cur,dir:X.dir,spent:X.spent||0,solved:X.solved}:null}); liveSoon(); }
+  music:$('p-music').classList.contains('on'),track:TRACK,hints:HINTS,S,X:X&&X.day===TODAY?{day:X.day,letters:X.letters,cur:X.cur,dir:X.dir,spent:X.spent||0,solved:X.solved}:null}); liveSoon(); }
 function load(){
   let d=store.get(KEY,null);
   TEAM=store.get('daybreak-team',null);
@@ -798,6 +1204,7 @@ function load(){
   GAMES.forEach(g=>g.off=g.id!=='xw'&&(d.off||[]).includes(g.id)); HAB_ALL=d.HAB_ALL||HAB_ALL; habOn=new Set(d.habOn||habOn); appsOn=new Set(d.apps||appsOn);
   $('s1-name').value=NAME;
   if(d.hints===false){ HINTS=false; $('p-hints').classList.remove('on'); $('p-hints').setAttribute('aria-checked','false'); }
+  if(TRACKS.some(t=>t.id===d.track)) TRACK=d.track;
   if(d.music===true){ $('p-music').classList.add('on'); $('p-music').setAttribute('aria-checked','true'); }
   if(d.day===TODAY&&d.S){ S={...S,...d.S}; if(d.X&&d.X.day===TODAY){ buildXW(); Object.assign(X,d.X); X.t0=Date.now()-(X.spent||0); } }
 }
@@ -805,8 +1212,8 @@ document.addEventListener('change',()=>setTimeout(save,0));
 
 /* a new day while the app is open, or coming back to it */
 function checkDay(){ if(dayKey()!==TODAY){ stopTimers(); if(BD) BD.over=true; TODAY=dayKey(); resetState(); X=null; NUDGED=[]; save(); if(['today','l1','p1'].includes(current)) show(current); else show('today'); } }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ padStop(); syncMusicUI(); if(['g1','g2','g4'].includes(current)&&CLK) stopTimers(); if(current==='m3'&&X) stopTimers(); save(); return; }
-  if(['g1','g2','g4'].includes(current)&&CLK&&CLK.id&&!timers.length){ const base=gameClock(CLK.el,CLK.id); G.elapsed=current==='g2'?()=>base()+OD.pen:base; }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ padStop(); syncMusicUI(); if(['g1','g2','g4','g6','g7'].includes(current)&&CLK) stopTimers(); if(current==='m3'&&X) stopTimers(); save(); return; }
+  if(['g1','g2','g4','g6','g7'].includes(current)&&CLK&&CLK.id&&!timers.length){ const base=gameClock(CLK.el,CLK.id); G.elapsed=current==='g2'?()=>base()+OD.pen:current==='g7'?()=>base()+AN.pen:base; }
   if(current==='m3'&&X&&!X.solved&&!timers.length){ X.t0=Date.now()-(X.spent||0); timers.push(setInterval(()=>{ $('x-timer').textContent=fmt((Date.now()-X.t0)/1000); X.spent=Date.now()-X.t0; },250)); } checkDay(); musicFor(current); if(TEAM){ livePull(); liveSoon(); } });
 setInterval(()=>{ checkDay(); if(TEAM&&!document.hidden&&['l1','s3'].includes(current)) livePull(); },45000);
 setInterval(()=>{ if(TEAM&&!document.hidden) livePull(); },5*60000);
@@ -822,9 +1229,12 @@ load();
   if(/^[a-z0-9]{6,16}$/.test(code)){ PENDING={code,name:clean(q.get('team'),24)||'a Daybreak team'}; store.set('daybreak-pending',PENDING); history.replaceState(null,'',location.pathname); }
   else PENDING=store.get('daybreak-pending',null);
   if(PENDING&&TEAM&&TEAM.code===PENDING.code){ PENDING=null; store.del('daybreak-pending'); } })();
+const QPEND=(()=>{ const q=new URLSearchParams(location.search).get('quiz'); if(q&&/^[a-z0-9]{6}$/i.test(q)){ history.replaceState(null,'',location.pathname); return q.toLowerCase(); } return null; })();
+if(QPEND) store.set('daybreak-qpending',QPEND);
 const setupDone=!!store.get('daybreak-setup-v4',false);
 if(location.hash==='#setup'||!setupDone) show('s1');
 else if(PENDING){ fromSettings=false; show('s3'); }
+else if(store.get('daybreak-qpending',null)){ const c=store.get('daybreak-qpending'); store.del('daybreak-qpending'); qzOpen(c,false); }
 else show('today');
 livePull(); liveSoon();
 if('serviceWorker' in navigator&&location.protocol==='https:') addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

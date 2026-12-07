@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe8d2">
 <title>Daybreak: win your morning before your feed does</title>
-<meta name="description" content="A daily mini crossword and four quick games for the first ten minutes of your day. Feeds never end, but games do.">
+<meta name="description" content="A daily mini crossword and six quick games for the first ten minutes of your day. Feeds never end, but games do.">
 <meta property="og:title" content="Daybreak: win your morning before your feed does">
-<meta property="og:description" content="A daily mini crossword and four quick games. Play with friends, then get up.">
+<meta property="og:description" content="A daily mini crossword and six quick games. Play with friends, then get up.">
 <meta property="og:image" content="https://daybreak-eight-rose.vercel.app/icons/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -32,7 +32,7 @@ Motion: quick and springy, see "Motion spec for Emily". Reduce motion swaps move
 */
 :root{
   --bg:#ffe8d2;--card:#fff6ec;--ink:#24123a;--mute:#6a5a78;--orange:#ff5b1f;--pink:#f0508a;--violet:#9b7bff;
-  --mint:#3bc9a0;--sun:#ffc531;--sky:#d4e6ff;--done:#f3d9c2;--keys:#f6d6b8;
+  --mint:#3bc9a0;--sun:#ffc531;--blue:#7fa8ff;--lime:#c3e65c;--sky:#d4e6ff;--done:#f3d9c2;--keys:#f6d6b8;
   --bd:1.5px solid var(--ink);--sh:0 6px 16px rgba(36,18,58,.12);
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
   --head:"Bricolage Grotesque",system-ui,sans-serif;
@@ -485,6 +485,122 @@ button.linkish{display:block;margin-left:auto;margin-right:auto;text-align:cente
 .qt:disabled{cursor:default}
 details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:12px}
 @media(max-width:350px){.screen{padding-left:16px;padding-right:16px}.kb{margin-left:-16px;margin-right:-16px}.tabbar{left:16px;right:16px}.games{gap:10px}.gcard{height:112px}.gcard b{font-size:15px}.hero h2{font-size:22px}.minigrid{right:-46px}.jars{gap:10px 8px;padding:24px 4px 10px}}
+/* ---- Mini Sudoku ---- */
+.sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border:2.5px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.sc{aspect-ratio:1;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:26px;color:var(--violet);background:#fff;border-right:1px solid rgba(36,18,58,.18);border-bottom:1px solid rgba(36,18,58,.18);padding:0}
+.sc:nth-child(6n){border-right:0}.sc:nth-last-child(-n+6){border-bottom:0}
+.sc.bx{border-right:2.5px solid var(--ink)}.sc.by{border-bottom:2.5px solid var(--ink)}
+.sc.giv{color:var(--ink);background:#f7efe6}
+.sc.line{background:#fff3e0}.sc.giv.line{background:#f2e4d4}
+.sc.same{background:#e5ecff}
+.sc.cur{background:var(--sun)!important}
+.sc.bad{color:#d92d20;background:#ffe1de}
+.sc.pop{animation:pop .22s var(--spring)}
+.spad{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.snum{height:52px;border-radius:12px;border:var(--bd);background:#fff;font-family:var(--head);font-weight:800;font-size:24px;text-align:center}
+.snum.er{font-size:18px;background:var(--card)}
+.snum:active{transform:scale(.93);background:var(--sun)}
+/* ---- Anagram ---- */
+.aslots{display:flex;gap:6px;justify-content:center;margin:6px 0 18px}
+.aslot{flex:1;max-width:44px;aspect-ratio:.86;border:var(--bd);border-radius:10px;background:#fff;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:24px;padding:0}
+.aslot.empty{border-style:dashed;background:transparent}
+.aslots.ok .aslot{background:var(--mint)}
+.aslots.shake{animation:shk .25s ease-in-out}
+.atiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.atile{width:44px;height:48px;border:var(--bd);border-radius:12px;background:var(--lime);font-family:var(--head);font-weight:800;font-size:24px;box-shadow:0 3px 0 var(--ink);text-align:center;transition:transform .12s}
+.atile.used{opacity:.18;box-shadow:none;transform:translateY(3px)}
+.atile:active{transform:translateY(3px);box-shadow:none}
+/* ---- Dawnling avatar ---- */
+.av.pet{background:var(--card)!important;padding:0}
+.av.pet svg{width:100%;height:100%;display:block;border-radius:50%}
+.pic svg,.pfp .big svg{width:100%;height:100%;display:block}
+.petstrip{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;margin:0 0 14px;text-align:left;width:100%}
+.petstrip .pic{width:56px;height:56px;flex:none}
+.petstrip .t{flex:1;display:grid;gap:2px}.petstrip .t b{font-size:15px}.petstrip .t small{font-size:13px;color:var(--mute);line-height:1.25}
+.petstrip .go{font-weight:700;font-size:13px;color:var(--orange)}
+.petstrip.hungry{background:#fff1c4}.petstrip.sleepy{background:#ece4ff}
+.petcard{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;margin-top:14px;width:100%;text-align:left}
+.petcard .pic{width:64px;height:64px;flex:none}.petcard .t{flex:1;display:grid;gap:2px}.petcard small{color:var(--mute);font-size:13px}
+.petstage{position:relative;display:grid;justify-items:center;margin-top:4px}
+.petbig{width:190px;height:190px}
+.petbig svg{width:100%;height:100%}
+.petbig.bob svg{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.bubble{background:#fff;border:var(--bd);border-radius:14px;padding:7px 12px;font-weight:700;font-size:14px;max-width:85%;text-align:center;position:relative;margin-bottom:2px}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;background:#fff;border-right:var(--bd);border-bottom:var(--bd);transform:translateX(-50%) rotate(45deg)}
+.petname{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
+.petname input{font-family:var(--head);font-weight:800;font-size:28px;border:0;border-bottom:2px dashed rgba(36,18,58,.25);background:none;width:150px;text-align:center;color:var(--ink);outline:none;padding:0 0 2px}
+.lvl{background:var(--ink);color:#fff;font-weight:700;font-size:12px;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.petprog{padding:12px 14px;margin-top:12px}.petprog .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.petprog small{color:var(--mute);font-size:13px;white-space:nowrap}
+.pbar{height:10px;border-radius:5px;background:rgba(36,18,58,.1);margin-top:8px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--mint);border-radius:5px;transition:width .5s var(--ease)}
+.wardrobe{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.witem{border:var(--bd);border-radius:14px;background:#fff;padding:6px 4px 8px;display:grid;justify-items:center;gap:2px;font-weight:700;font-size:12px;text-align:center;position:relative}
+.witem .pic{width:64px;height:64px}
+.witem.on{background:var(--sun);box-shadow:0 0 0 2px var(--ink)}
+.witem.locked{opacity:.55;background:var(--card)}
+.witem.locked .pic{filter:grayscale(1)}
+.witem small{font-size:11px;color:var(--mute);font-weight:600}
+.witem.sw{padding:12px}.witem.sw i{width:44px;height:44px;border-radius:22px;border:var(--bd);display:block}
+/* ---- Music picker ---- */
+.mpick{width:32px;height:32px;border-radius:16px;border:var(--bd);background:var(--card);font-size:14px;flex:none;margin-left:-4px;text-align:center;line-height:1}
+.mwrap{display:flex;align-items:center;gap:4px;flex:none}
+.sheet{position:absolute;inset:0;z-index:70;visibility:hidden;pointer-events:none}
+.sheet.on{visibility:visible;pointer-events:auto}
+.sheet-bg{position:absolute;inset:0;background:rgba(27,16,48,.45);opacity:0;transition:opacity .25s}
+.sheet.on .sheet-bg{opacity:1}
+.sheet-card{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:var(--bd);border-radius:26px 26px 0 0;padding:10px 20px max(env(safe-area-inset-bottom),20px);transform:translateY(100%);transition:transform .3s var(--ease)}
+.sheet.on .sheet-card{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(36,18,58,.2);margin:0 auto 12px}
+.tracks{display:grid;gap:8px;margin-top:14px}
+.track{display:flex;align-items:center;gap:12px;padding:10px 12px;border:var(--bd);border-radius:14px;background:#fff;text-align:left;width:100%}
+.track .ic{width:40px;height:40px;border-radius:12px;border:var(--bd);display:grid;place-items:center;font-size:18px;flex:none}
+.track .t{flex:1;display:grid}.track small{color:var(--mute);font-size:13px}
+.track.on{background:var(--sun)}
+.track .bars{display:none}.track.on.playing .bars{display:inline-flex}.track.on .bars i{background:var(--ink)}
+/* ---- Quiz room ---- */
+.qzbody{display:flex;flex-direction:column;flex:1;min-height:0}
+.qzcard{display:flex;align-items:center;gap:12px;padding:14px;margin-top:12px;text-align:left;width:100%;background:var(--ink);color:#fff}
+.qzcard .ic{width:44px;height:44px;border-radius:12px;background:var(--pink);border:1.5px solid #fff;display:grid;place-items:center;font-size:22px;flex:none}
+.qzcard .t{flex:1;display:grid;gap:2px}.qzcard small{color:rgba(255,255,255,.75);font-size:13px}.qzcard .go{color:var(--sun);font-weight:700;font-size:14px}
+.qzcard.inv{background:var(--pink);color:var(--ink)}.qzcard.inv small{color:rgba(36,18,58,.8)}.qzcard.inv .go{color:var(--ink)}.qzcard.inv .ic{border-color:var(--ink);background:var(--sun)}
+#lb-quiz .qzcard{margin:0 0 14px}
+.qzcode{font-family:var(--head);font-weight:800;font-size:40px;letter-spacing:.12em;text-align:center}
+.qzplayers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.qzp{display:grid;justify-items:center;gap:4px;width:70px;font-weight:700;font-size:12px;text-align:center}
+.qzp .av{width:48px;height:48px;border-radius:24px;font-size:18px}
+.qzp b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qzp.pop{animation:pop .3s var(--spring)}
+.qkind{font-weight:700;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;text-align:center}
+.qq{font-family:var(--head);font-weight:800;font-size:34px;text-align:center;margin:8px 0 6px;line-height:1.1;overflow-wrap:anywhere}
+.qbar{height:10px;border-radius:5px;background:rgba(36,18,58,.12);overflow:hidden;margin:10px 0 14px}.qbar i{display:block;height:100%;background:var(--pink);border-radius:5px}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qopt{min-height:84px;border:var(--bd);border-radius:16px;padding:10px;font-weight:800;font-size:19px;box-shadow:0 4px 0 var(--ink);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s,opacity .2s;line-height:1.15;overflow-wrap:anywhere}
+.qopt.long{font-size:14px;font-weight:700;text-align:left;justify-content:flex-start}
+.qopt .sh{font-size:15px;flex:none}
+.qopt:active{transform:translateY(3px);box-shadow:none}
+.qopt.dim{opacity:.35}.qopt.pick{box-shadow:0 0 0 3px var(--ink);transform:translateY(3px)}
+.qopt.right{opacity:1;box-shadow:0 0 0 3px var(--ink)}.qopt.right::after{content:"✓";margin-left:4px}
+.qres{margin-top:14px;text-align:center;font-weight:800;font-family:var(--head);font-size:24px}
+.qres small{display:block;font-family:"DM Sans",sans-serif;font-size:14px;font-weight:600;color:var(--mute);margin-top:4px}
+.qboard{display:grid;gap:8px;margin-top:12px}
+.qrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--bd);border-radius:14px;background:#fff}
+.qrow.me{background:#fff1c4}.qrow .rk{width:26px;font-family:var(--head);font-weight:800;font-size:18px;text-align:center}.qrow .av{width:34px;height:34px;border-radius:17px}
+.qrow .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qrow .pt{font-family:var(--head);font-weight:800;font-size:18px}.qrow .gain{font-size:12px;color:var(--mint);font-weight:800;margin-left:6px}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin-top:16px}
+.podium>div{display:grid;justify-items:center;gap:6px;width:92px}
+.podium .av{width:54px;height:54px;border-radius:27px}
+.podium .blk{width:100%;border:var(--bd);border-radius:12px 12px 0 0;display:grid;place-items:center;font-family:var(--head);font-weight:800;font-size:26px}
+.podium b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podium small{font-size:12px;color:var(--mute);font-weight:700}
+.qzwait{text-align:center;color:var(--mute);font-weight:700;margin-top:14px}
+.addrow.qj input{text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+/* ---- Draw your Dawnling ---- */
+.drawwrap{position:relative;margin-top:14px;border:var(--bd);border-radius:22px;background:#fff;box-shadow:var(--sh);aspect-ratio:1;overflow:hidden}
+.drawwrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.drhint{position:absolute;inset:0;display:grid;place-items:center;color:rgba(36,18,58,.3);font-weight:700;pointer-events:none;font-size:18px}
+.drprev{position:absolute;right:8px;bottom:8px;width:96px;height:96px;border:var(--bd);border-radius:18px;background:var(--card);display:grid;place-items:center;pointer-events:none;text-align:center;font-size:11px;font-weight:700;color:var(--mute);padding:4px}
+.drprev svg{width:100%;height:100%}
+#dr-use:disabled{opacity:.45}
+.drhint[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -494,11 +610,12 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
   <section class="screen" id="today" aria-label="Today">
     <div class="brandrow"><div class="brand">daybreak</div><span class="dayno" id="t-no"></span></div>
     <div class="t-top"><p class="greet" id="t-greet">Good morning, Celina</p>
-      <button class="musicbtn tap" id="t-music" aria-pressed="false" aria-label="Play morning ambient music"><span class="playic" aria-hidden="true"><svg viewBox="0 0 12 12"><path class="pl" d="M3 1.8v8.4L10 6z" fill="currentColor"/><path class="pa" d="M2.5 2h2.6v8H2.5zM6.9 2h2.6v8H6.9z" fill="currentColor"/></svg></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span id="t-music-l">Music</span><span class="bars" id="t-bars"><i></i><i></i><i></i><i></i></span></button></div>
+      <span class="mwrap"><button class="musicbtn tap" id="t-music" aria-pressed="false" aria-label="Play morning ambient music"><span class="playic" aria-hidden="true"><svg viewBox="0 0 12 12"><path class="pl" d="M3 1.8v8.4L10 6z" fill="currentColor"/><path class="pa" d="M2.5 2h2.6v8H2.5zM6.9 2h2.6v8H6.9z" fill="currentColor"/></svg></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg><span id="t-music-l">Music</span><span class="bars" id="t-bars"><i></i><i></i><i></i><i></i></span></button><button class="mpick tap" id="t-mpick" aria-label="Pick music">▾</button></span></div>
     <div class="card tup" id="t-up"><div class="wu-hd"><b id="up-h">Who’s up</b><small id="up-count"></small></div>
       <div class="tup-row" id="wu-list"></div><p class="tup-note" id="tup-note"></p></div>
-    <h1 id="t-h">Today's five</h1>
-    <div class="prog"><div class="dots" id="t-dots"></div><b id="t-count">0 of 5</b><span class="streak" id="t-streak" hidden></span></div>
+    <button class="card petstrip tap" id="t-pet" data-pet="today"></button>
+    <h1 id="t-h">Today's games</h1>
+    <div class="prog"><div class="dots" id="t-dots"></div><b id="t-count">0 of 7</b><span class="streak" id="t-streak" hidden></span></div>
     <div class="list" id="t-list"></div>
   </section>
 
@@ -583,6 +700,55 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
     <div class="row3"><button class="btn ghost tap" id="g4-undo">Undo</button><button class="btn ghost tap" id="g4-reset">Reset</button><button class="btn tap" id="g4-check">Submit</button></div>
   </section>
 
+  <!-- G6 Mini Sudoku -->
+  <section class="screen" id="g6" aria-label="Mini Sudoku">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Mini Sudoku</h3><span class="timer" id="g6-t" style="background:var(--blue)">0:00</span></div>
+    <h1 class="gtitle">Fill the grid</h1>
+    <p class="gsub">Every row, column and box of six holds 1 to 6 once.</p>
+    <div class="board" style="margin-top:14px;padding:10px"><div class="sgrid" id="g6-grid"></div></div>
+    <div class="spad" id="g6-pad"></div>
+    <div class="status" id="g6-left">Tap a square, then a number</div>
+  </section>
+
+  <!-- G7 Anagram -->
+  <section class="screen" id="g7" aria-label="Anagram">
+    <div class="topbar"><button class="back tap" data-back aria-label="Back">←</button><h3 class="gt">Anagram</h3><span class="timer" id="g7-t" style="background:var(--lime)">0:00</span></div>
+    <h1 class="gtitle">Unscramble it</h1>
+    <p class="gsub">Three words, each one longer. Tap the letters in order. Stuck? Reveal adds 30 seconds.</p>
+    <div class="rounds" id="g7-r"></div>
+    <div class="board"><div class="aslots" id="g7-slots"></div><div class="atiles" id="g7-tiles"></div></div>
+    <div class="row3"><button class="btn ghost tap" id="g7-shuffle">Shuffle</button><button class="btn ghost tap" id="g7-clear">Clear</button><button class="btn tap" id="g7-reveal">Reveal</button></div>
+  </section>
+
+  <!-- Your Dawnling (avatar) -->
+  <section class="screen" id="pet" aria-label="Your Dawnling">
+    <div class="topbar"><button class="back tap" id="pet-back" data-back="p1" aria-label="Back">←</button><h3 class="gt">Your Dawnling</h3><span style="width:44px;flex:none"></span></div>
+    <div class="petstage"><div class="bubble" id="pet-say"></div><div class="petbig" id="pet-big"></div></div>
+    <div class="petname"><input id="pet-name" maxlength="12" aria-label="Your Dawnling’s name" autocomplete="off"><span class="lvl" id="pet-lv"></span></div>
+    <p class="sub" id="pet-mood" style="text-align:center"></p>
+    <div class="card petprog"><div class="hd"><b id="pet-next"></b><small id="pet-st"></small></div><div class="pbar"><i id="pet-bar"></i></div></div>
+    <button class="btn ghost tap" data-draw="pet" style="min-height:46px;margin-top:12px;font-size:16px">✏️ Draw your own Dawnling</button>
+    <div class="seg" id="pet-tabs"><button class="on" data-slot="hat">Head</button><button data-slot="eyes">Eyes</button><button data-slot="hold">Holding</button><button data-slot="col">Colour</button></div>
+    <div class="wardrobe" id="pet-items"></div>
+    <p class="mute" style="font-size:12px;text-align:center;margin-top:14px">Keep your streak going and your Dawnling gets smarter. Miss a day and it nods off.</p>
+    <div style="height:30px;flex:none"></div>
+  </section>
+
+  <!-- Draw your Dawnling -->
+  <section class="screen" id="draw" aria-label="Draw your Dawnling">
+    <div class="topbar"><button class="back tap" id="dr-back" data-back="pet" aria-label="Back">←</button><h3 class="gt">Draw your Dawnling</h3><span style="width:44px;flex:none"></span></div>
+    <p class="gsub">Draw its body shape. Ears, horns, spikes and bumps all count. Daybreak tidies it up and gives it a face.</p>
+    <div class="drawwrap"><canvas id="dr-c" width="600" height="600" aria-label="Drawing area"></canvas><p class="drhint" id="dr-hint">Draw here</p><div class="drprev" id="dr-prev"></div></div>
+    <div class="row3"><button class="btn ghost tap" id="dr-undo">Undo</button><button class="btn ghost tap" id="dr-clear">Clear</button><button class="btn tap" id="dr-use">Use this</button></div>
+    <button class="linkish" id="dr-round" style="margin-top:12px;align-self:center">Use the classic round shape</button>
+  </section>
+
+  <!-- Quiz room: live group quiz -->
+  <section class="screen" id="qz" aria-label="Quiz room">
+    <div class="topbar"><button class="back tap" id="qz-back" aria-label="Leave the quiz room">←</button><h3 class="gt">Quiz room</h3><span class="timer" id="qz-t" style="background:var(--pink);visibility:hidden">15</span></div>
+    <div id="qz-body" class="qzbody"></div>
+  </section>
+
   <!-- G5 All done -->
   <section class="screen" id="g5" aria-label="All done" style="text-align:center">
     <div class="badge" id="g5-badge" style="width:170px;height:170px;margin-top:8px">
@@ -629,20 +795,23 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
     <h1 id="lb-h">Leaderboard</h1>
     <div class="per" role="tablist"><button class="on" data-per="today">Today</button><button data-per="week">This week</button></div>
     <div class="seg"><button class="on" data-seg="overall">Overall</button><button data-seg="bygame">By game</button></div>
+    <div id="lb-quiz"></div>
     <div id="lb-body" style="padding-bottom:100px"></div>
   </section>
 
   <!-- P1 Settings -->
   <section class="screen" id="p1" aria-label="Settings">
     <div class="brand">daybreak</div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div class="av" style="background:var(--orange);width:46px;height:46px;border-radius:23px;font-size:18px">C</div>
-      <div><p class="mute" style="font-weight:600">Celina</p><h1>Settings</h1></div></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div class="av" id="p-av" style="background:var(--orange);width:46px;height:46px;border-radius:23px;font-size:18px">C</div>
+      <div><p class="mute" id="p-name" style="font-weight:600">Celina</p><h1>Settings</h1></div></div>
+    <button class="card petcard tap" id="p-pet" data-pet="p1"></button>
     <div class="card alarmcard"><div class="caps">Wake-up time</div>
       <div class="atime"><span class="num" id="p-time">7:00</span><div class="pm"><button class="tap" id="p-minus" aria-label="5 minutes earlier">−</button><button class="tap" id="p-plus" aria-label="5 minutes later">+</button></div></div>
       <p id="p-daynote">Set your phone alarm for this time. When it goes off, open Daybreak before any feed.</p></div>
     <p class="caps mute" style="margin-top:18px;font-size:12px">Your morning</p>
     <div class="card srows">
       <div class="srow"><div class="t"><b>Morning music <span class="bars" id="p-bars"><i></i><i></i><i></i><i></i></span></b><small>A light, upbeat loop while you play</small></div><button class="toggle" id="p-music" role="switch" aria-checked="false" aria-label="Morning music"></button></div>
+      <button class="srow" id="p-mpick"><div class="t"><b>Music</b><small id="p-track">Sunrise</small></div><span class="chev">›</span></button>
       <div class="srow"><div class="t"><b>Bedtime</b><small id="p-bed-t"></small></div></div>
       <div class="srow"><div class="t"><b>Crossword hints</b><small>Show right and wrong letters as you type</small></div><button class="toggle on" id="p-hints" role="switch" aria-checked="true" aria-label="Crossword hints"></button></div>
       <button class="srow" data-goto="s2"><div class="t"><b>Games and habits</b><small id="p-games">5 of 5 on</small></div><span class="chev">›</span></button>
@@ -662,7 +831,7 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
   <section class="screen" id="s1" aria-label="Welcome">
     <div class="steps"><i class="on"></i><i></i><i></i></div>
     <h1>Welcome to<br>Daybreak</h1>
-    <p class="mute" style="margin-top:8px">A daily mini crossword and four quick games for the first ten minutes of your day. Set up in 30 seconds.</p>
+    <p class="mute" style="margin-top:8px">A daily mini crossword and six quick games for the first ten minutes of your day. Set up in 30 seconds.</p>
     <div class="card" style="margin-top:16px">
       <label class="field"><b>Your name</b><input id="s1-name" value="" placeholder="Type your name" maxlength="16" autocomplete="given-name"></label>
       <div class="field"><b>Wake-up time</b><span class="tbadge"><button id="s1-m" aria-label="Earlier">−</button><span id="s1-time">7:00</span><button id="s1-p" aria-label="Later">+</button></span></div>
@@ -678,7 +847,7 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
   <section class="screen" id="s2" aria-label="Make it yours">
     <div class="steps" id="s2-steps"><i class="done"></i><i class="on"></i><i></i></div>
     <h1>Make it yours</h1>
-    <div class="card pfp" style="margin-top:14px"><div class="big" id="s2-pic">C</div><div><b>Profile picture</b><div class="swatches" id="s2-sw"></div></div></div>
+    <div class="card pfp" style="margin-top:14px"><div class="big" id="s2-pic">C</div><div><b>Your Dawnling</b><div class="swatches" id="s2-sw"></div><button class="linkish" data-draw="s2" style="font-size:14px;margin-top:6px">✏️ Draw your own</button></div></div>
     <p class="caps mute" style="margin-top:16px;font-size:12px">Your games</p>
     <div class="card" style="padding:4px 16px;margin-top:8px" id="s2-games"></div>
     <p class="caps mute" style="margin-top:16px;font-size:12px">Morning habits to tick off</p>
@@ -699,6 +868,9 @@ details.bgcard summary:focus-visible{outline:3px solid var(--orange);outline-off
 
 
   <nav class="tabbar" id="tabbar"><button class="on" data-tab="today">Today</button><button data-tab="friends">Friends</button><button data-tab="me">Me</button></nav>
+  <div class="sheet" id="sheet" aria-hidden="true"><div class="sheet-bg" data-close></div>
+    <div class="sheet-card" role="dialog" aria-label="Pick your morning music"><div class="grab"></div><h3>Morning music</h3><p class="mute" style="font-size:14px;margin-top:4px">Made on your phone as you play. Tap one to hear it.</p>
+      <div id="sheet-list" class="tracks"></div><button class="btn tap" data-close style="margin-top:14px;min-height:52px">Done</button></div></div>
   <div class="toast" id="toast" role="status"></div>
 </div>
 
