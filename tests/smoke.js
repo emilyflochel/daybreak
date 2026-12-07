@@ -138,7 +138,7 @@ async function playOthers(p){
   await a.mouse.move(box.x+pts[0][0]*sc,box.y+pts[0][1]*sc); await a.mouse.down(); for(const [x,y] of pts.slice(1)) await a.mouse.move(box.x+x*sc,box.y+y*sc,{steps:4}); await a.mouse.up();
   ok(await a.evaluate(()=>!!DR.shape&&document.querySelector('#dr-prev svg')!==null),'sketch turns into a live preview');
   await a.click('#dr-use'); await a.waitForTimeout(400); ok(await a.evaluate(()=>shapeOk(PET.shape)&&current==='pet'),'drawn shape saved');
-  ok(await a.evaluate(()=>myPet().b&&myPet().f!==undefined),'shape and favourite game go to teammates');
+  ok(await a.evaluate(()=>{ const c=cleanPet(JSON.parse(JSON.stringify(myPet()))); return shapeOk(c.b)&&c.f===favGame(); }),'shape and favourite game reach teammates intact');
   await a.click('#pet-back'); await a.waitForTimeout(300);
   // music picker
   await a.click('#p-mpick'); await a.waitForTimeout(300); await a.click('.track[data-track="lofi"]'); await a.waitForTimeout(600);

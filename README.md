@@ -18,7 +18,7 @@ Live: https://daybreak-eight-rose.vercel.app/
   - Quick Maths: 740 targets (one daily plus a bonus), each reachable and needing at least 4 tiles.
   - Word of the day: 111 words, with a quiz on yesterday’s word.
 - **Teams**: make a team, share the link (or the 10-character code), and see who’s up, today’s crossword race, a weekly points table, per-game top 3, and nudges for anyone not up yet. No accounts.
-- **Your Dawnling**: an avatar that hatches on your first game and gets smarter as your streak grows (7 levels). Streaks unlock hats, glasses and things to hold. Miss a day and it nods off. Teammates see it next to your name.
+- **Your Dawnling**: an avatar that hatches on your first game and gets smarter as your streak grows (7 levels). Draw its body shape yourself and Daybreak tidies the sketch into a clean character in the house style. Hats, glasses and things to hold are earned by streaks and by how you play (for example 5 Sudokus for smart specs, 5 Birdsongs for headphones), and your most-played game shows as a mark on its belly. Miss a day and it nods off. Teammates see it next to your name.
 - **Quiz room**: a live group quiz. Start a room, share the code, and everyone answers 8 quick questions at the same time. Faster right answers score more. Teammates get an invite on Today. Runs on its own ntfy.sh topic per room.
 - **Streaks and history** kept on the phone. **Share my results** posts a Wordle-style summary.
 - **Installable**: add to home screen, works offline, icon and link preview.

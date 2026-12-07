@@ -75,7 +75,7 @@ function myVal(id){ return id==='bird'?(S.done.bird?S.notes:null):id==='maths'?(
 function recordHistory(){ const r={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) r[g.id]=v; }); if(Object.keys(r).length){ HIST[TODAY]=r; }
   // keep the last 60 days
   const keep=new Set([...Array(400).keys()].map(keyAgo)); for(const k of Object.keys(HIST)) if(!keep.has(k)) delete HIST[k];
-  store.set('daybreak-history',HIST); bumpBest(); }
+  store.set('daybreak-history',HIST); COUNTS=null; bumpBest(); }
 function streak(){ let n=0, i=HIST[TODAY]?0:1; while(HIST[keyAgo(i)]){ n++; i++; } return n; }
 const streakText=n=>n+' day streak';
 
@@ -706,7 +706,7 @@ $('s1-go').onclick=()=>{ const v=clean($('s1-name').value,16); if(!v){ $('s1-nam
 $('s1-name').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('s1-name').blur(); $('s1-go').click(); } });
 function renderS2(){
   $('s2-steps').style.visibility=fromSettings?'hidden':''; $('s2-go').textContent=fromSettings?'Save':'Save and continue';
-  $('s2-pic').innerHTML=myPetSVG(); $('s2-pic').style.background='var(--card)';
+  $('s2-pic').innerHTML=petSVG({...myPet(),md:'happy',l:Math.max(1,petState().lv)},SWATCH[myColor]); $('s2-pic').style.background='var(--card)';
   $('s2-sw').innerHTML=SWATCH.map((c,i)=>`<button class="${i===myColor?'on':''}" style="background:${c}" data-c="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===myColor}"></button>`).join('');
   $('s2-games').innerHTML=GAMES.map(g=>`<div class="grow${g.off?' off':''}"><span class="sq" style="background:${g.color}">${g.n}</span><div class="t"><b>${g.name}</b>${g.id==='xw'?'<small>Always on</small>':''}</div>
     <button class="toggle${g.off?'':' on'}${g.id==='xw'?' lock':''}" data-g="${g.id}" role="switch" aria-checked="${!g.off}" aria-label="${g.name}"></button></div>`).join('')+
@@ -877,11 +877,13 @@ const PET_ITEMS={
 };
 const PLAYS={xw:'Solve',sudo:'Solve',ana:'Solve',sort:'Solve',bird:'Play',odd:'Play',maths:'Play'};
 const PLURAL={xw:'crosswords',sudo:'Sudokus',ana:'Anagrams',sort:'Sunrise Sorts',bird:'Birdsong',odd:'Odd One Out',maths:'Quick Maths'};
-function playCounts(){ const c={days:0}; Object.values(HIST).forEach(d=>{ c.days++; for(const g in d) c[g]=(c[g]||0)+1; }); return c; }
-function ruleMet(rule,c=playCounts()){ return typeof rule==='number'?BEST>=rule:rule.days?c.days>=rule.days:(c[rule.g]||0)>=rule.n; }
+let COUNTS=null; // cached; cleared whenever history changes
+function playCounts(){ if(COUNTS) return COUNTS; const c={days:0}; Object.values(HIST).forEach(d=>{ c.days++; for(const g in d) c[g]=(c[g]||0)+1; }); return COUNTS=c; }
+function ruleMet(rule,c=playCounts(),id){ if(id&&EARNED.includes(id)) return true; return typeof rule==='number'?BEST>=rule:rule.days?c.days>=rule.days:(c[rule.g]||0)>=rule.n; }
 function ruleText(rule){ return typeof rule==='number'?rule+' day streak':rule.days?'Play on '+rule.days+' days':PLAYS[rule.g]+(['bird','odd','maths'].includes(rule.g)?' '+PLURAL[rule.g]+' '+rule.n+' times':' '+rule.n+' '+PLURAL[rule.g]); }
 function ruleLeft(rule,c=playCounts()){ return typeof rule==='number'?'':rule.days?` (${c.days}/${rule.days})`:` (${c[rule.g]||0}/${rule.n})`; }
-const unlockedIds=()=>{ const c=playCounts(); return Object.values(PET_ITEMS).flat().filter(x=>ruleMet(x[2],c)).map(x=>x[0]); };
+let EARNED=store.get('daybreak-unlocked',[]); if(!Array.isArray(EARNED)) EARNED=[]; // once earned, kept for good
+const unlockedIds=()=>{ const c=playCounts(); return Object.values(PET_ITEMS).flat().filter(x=>ruleMet(x[2],c,x[0])).map(x=>x[0]); };
 function favGame(){ const c=playCounts(); let best=null; GAMES.forEach(g=>{ if((c[g.id]||0)>=3&&(!best||c[g.id]>c[best])) best=g.id; }); return best; }
 const PET_MOODS=['egg','happy','hungry','sleepy'];
 let PET={name:'Pip',hat:'none',eyes:'none',hold:'none',...store.get('daybreak-pet',{})};
@@ -891,12 +893,13 @@ const petLevelFor=d=>{ let l=0; PET_LEVELS.forEach((L,i)=>{ if(d>=L.d) l=i; }); 
 function petState(){ const hatched=Object.keys(HIST).length>0, st=streak(), today=!!HIST[TODAY], yest=!!HIST[keyAgo(1)];
   const mood=!hatched?'egg':today?'happy':yest?'hungry':'sleepy';
   return {mood,lv:hatched?Math.max(1,petLevelFor(st)):0,st}; }
-const myPet=()=>{ const s=petState(), a={h:PET.hat,e:PET.eyes,o:PET.hold,l:s.lv,md:s.mood,f:favGame()}; if(shapeOk(PET.shape)) a.b=PET.shape; return a; };
+const wearing=slot=>{ const id=PET[slot], it=PET_ITEMS[slot].find(x=>x[0]===id); return it&&ruleMet(it[2],playCounts(),id)?id:'none'; };
+const myPet=()=>{ const s=petState(), a={h:wearing('hat'),e:wearing('eyes'),o:wearing('hold'),l:s.lv,md:s.mood,f:favGame()}; if(shapeOk(PET.shape)) a.b=PET.shape; return a; };
 const itemOk=(slot,id)=>PET_ITEMS[slot].some(x=>x[0]===id);
 function cleanPet(a){ if(!a||typeof a!=='object') return null; const l=Math.min(6,Math.max(0,Math.floor(+a.l||0)));
   return {h:itemOk('hat',a.h)?a.h:'none',e:itemOk('eyes',a.e)?a.e:'none',o:itemOk('hold',a.o)?a.o:'none',l,md:PET_MOODS.includes(a.md)?a.md:'happy',f:GAME_NAME[a.f]?a.f:null,b:shapeOk(a.b)?a.b:null}; }
 function bumpBest(){ const st=streak(), before=BEST; if(st>BEST){ BEST=st; store.set('daybreak-best',BEST); }
-  const had=store.get('daybreak-unlocked',null), now=unlockedIds(); store.set('daybreak-unlocked',now);
+  const had=store.get('daybreak-unlocked',null), now=unlockedIds(); EARNED=now; store.set('daybreak-unlocked',now);
   const fresh=had?Object.values(PET_ITEMS).flat().filter(x=>now.includes(x[0])&&!had.includes(x[0])&&x[0]!=='none'):[], lv=PET_LEVELS.find(L=>L.d>before&&L.d<=BEST&&L.d>1);
   if(fresh.length||lv) setTimeout(()=>toast(lv?PET.name+' is now a '+lv.n+'!':'New for '+PET.name+': '+fresh.map(x=>x[1]).join(', ')),2600); }
 /* a small mark on the belly for the game you play most */
@@ -921,7 +924,7 @@ function petSVG(a,c){
   if(L>=6) s+=`<path d="M80 22l1.4-4 1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4z" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
   // feet, body, belly, cheeks
   s+=`<ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/>`;
-  const geo=a.b?bodyGeo(a.b,L):null, top=geo?geo.top:64-(26+L*.4), dy=(top-38).toFixed(1);
+  const geo=a.b?bodyGeo(a.b,L):null, top=geo?geo.top:64-(26+L*.4), dy=Math.max(-8,Math.min(6,top-38)).toFixed(1);
   if(geo) s=s.replace(/<ellipse cx="40" cy="91"[^>]*\/><ellipse cx="60" cy="91"[^>]*\/>/,`<g transform="translate(0 ${(geo.bottom-89).toFixed(1)})"><ellipse cx="40" cy="91" rx="7" ry="4" fill="${INK}"/><ellipse cx="60" cy="91" rx="7" ry="4" fill="${INK}"/></g>`);
   s+=geo?`<path d="${geo.d}" fill="${c}" ${st}/>`:`<ellipse cx="50" cy="64" rx="${27+L}" ry="${26+L*.4}" fill="${c}" ${st}/>`;
   s+=`<ellipse cx="50" cy="74" rx="15" ry="11" fill="#fff" opacity=".35"/>`;
@@ -980,14 +983,14 @@ function renderPet(){
   if(petSlot==='col'){ $('pet-items').innerHTML=SWATCH.map((c,i)=>`<button class="witem sw tap${i===myColor?' on':''}" data-col="${i}" aria-label="Colour ${i+1}" aria-pressed="${i===myColor}"><i style="background:${c}"></i></button>`).join(''); return; }
   const key={hat:'h',eyes:'e',hold:'o'}[petSlot], base={...myPet(),md:'happy',l:Math.max(1,s.lv)};
   const cnt=playCounts();
-  $('pet-items').innerHTML=PET_ITEMS[petSlot].map(([id,name,rule])=>{ const locked=!ruleMet(rule,cnt), on=PET[petSlot]===id;
+  $('pet-items').innerHTML=PET_ITEMS[petSlot].map(([id,name,rule])=>{ const locked=!ruleMet(rule,cnt,id), on=PET[petSlot]===id;
     return `<button class="witem tap${on?' on':''}${locked?' locked':''}" data-item="${id}" aria-pressed="${on}" ${locked?`aria-label="${name}. ${ruleText(rule)} to unlock"`:''}><span class="pic">${petSVG({...base,[key]:id},SWATCH[myColor])}</span>${name}${locked?`<small>🔒 ${ruleText(rule)}${ruleLeft(rule,cnt)}</small>`:''}</button>`; }).join(''); }
 SCREEN_HOOKS.pet=renderPet;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pet]'); if(b){ $('pet-back').dataset.back=b.dataset.pet; show('pet'); } });
 $('pet-tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-slot]'); if(b){ petSlot=b.dataset.slot; renderPet(); } });
 $('pet-items').addEventListener('click',e=>{ const c=e.target.closest('[data-col]'); if(c){ myColor=+c.dataset.col; save(); renderPet(); return; }
   const b=e.target.closest('[data-item]'); if(!b) return; const it=PET_ITEMS[petSlot].find(x=>x[0]===b.dataset.item);
-  if(!ruleMet(it[2])){ anim(b,'shake'); toast(ruleText(it[2])+' to unlock '+it[1]); return; }
+  if(!ruleMet(it[2],undefined,it[0])){ anim(b,'shake'); toast(ruleText(it[2])+' to unlock '+it[1]); return; }
   PET[petSlot]=it[0]; store.set('daybreak-pet',PET); liveSoon(); renderPet(); anim($('pet-big'),'pop'); });
 $('pet-name').addEventListener('change',()=>{ PET.name=clean($('pet-name').value,12)||'Pip'; store.set('daybreak-pet',PET); renderPet(); });
 $('pet-name').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('pet-name').blur(); });
@@ -1013,6 +1016,7 @@ function bodyGeo(b,L){ const P=b.map((r,k)=>{ const a=k/SHAPE_N*2*Math.PI; retur
     d+=`C${f(p1[0]+(p2[0]-p0[0])/6)} ${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)} ${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])} ${f(p2[1])}`; }
   return {d:d+'Z',top:Math.min(...Q.map(q=>q[1])),bottom:Math.max(...Q.map(q=>q[1]))}; }
 let DR={strokes:[],cur:null,from:'pet'};
+let drawRAF=0; const drawSoon=()=>{ if(!drawRAF) drawRAF=requestAnimationFrame(()=>{ drawRAF=0; drawCanvas(); }); };
 function drawCanvas(){ const c=$('dr-c'), g=c.getContext('2d'); g.clearRect(0,0,600,600);
   g.setLineDash([14,14]); g.strokeStyle='rgba(36,18,58,.18)'; g.lineWidth=4; g.beginPath(); g.arc(300,320,200,0,Math.PI*2); g.stroke(); g.setLineDash([]);
   g.strokeStyle=INK; g.lineWidth=12; g.lineCap='round'; g.lineJoin='round';
@@ -1024,7 +1028,7 @@ function openDraw(from){ DR={strokes:[],cur:null,from}; $('dr-back').dataset.bac
 SCREEN_HOOKS.draw=drawCanvas;
 (function(){ const c=$('dr-c'), at=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*600]; };
   c.addEventListener('pointerdown',e=>{ e.preventDefault(); c.setPointerCapture&&c.setPointerCapture(e.pointerId); DR.cur=[at(e)]; DR.strokes.push(DR.cur); drawCanvas(); });
-  c.addEventListener('pointermove',e=>{ if(!DR.cur) return; const p=at(e), q=DR.cur[DR.cur.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>3){ DR.cur.push(p); drawCanvas(); } });
+  c.addEventListener('pointermove',e=>{ if(!DR.cur) return; const p=at(e), q=DR.cur[DR.cur.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>3){ DR.cur.push(p); drawSoon(); } });
   const end=()=>{ DR.cur=null; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); c.addEventListener('pointerleave',end); })();
 $('dr-clear').onclick=()=>{ DR.strokes=[]; drawCanvas(); };
 $('dr-undo').onclick=()=>{ DR.strokes.pop(); drawCanvas(); };
