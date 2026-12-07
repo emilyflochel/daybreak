@@ -109,7 +109,7 @@ function renderToday(){
   const rest=ON().filter(g=>g.id!=='xw');
   if(rest.length) h+=`<div class="games">${rest.map(g=>`<button class="gcard tap ${S.done[g.id]?'done':''}" style="background:${g.color}" data-play="${g.id}">
       <span class="tick">✓</span><span class="num">${g.n}</span><b>${g.name}</b><small>${S.done[g.id]?(g.id==='bird'?S.notes+' notes':g.id==='maths'&&S.mathsOff?S.mathsOff+' off':'Done in '+fmt(S.times[g.id])):g.mins}</small></button>`).join('')}</div>`;
-  h+=quizCardHTML();
+  h+=`<div id="t-quiz" style="display:grid">${quizCardHTML()}</div>`;
   if(n<K) h+=`<p class="hint">${n?'Pick another game, or':'Play a game, or'} head into your day</p><button class="btn tap" data-go="m6">OK, I’m up</button>`;
   else h+=`<div class="card tomorrow"><b>All done. What a morning.</b><span>New puzzles in ${untilTomorrow()}</span></div>
     <div style="display:grid;gap:10px"><button class="btn tap" data-go="${S.started?'g5':'m6'}">${S.started?'See how you did':'OK, I’m up'}</button>
@@ -517,7 +517,7 @@ const teamURL=()=>TEAM?SITE+'?join='+TEAM.code+'&team='+encodeURIComponent(TEAM.
 const topicURL=()=>'https://ntfy.sh/daybreak-t-'+TEAM.code;
 /* mates for today: everyone else in the team; "up" = opened Daybreak today */
 function mates(){ return Object.entries(MEMBERS).filter(([id])=>id!==LIVE_ID).map(([id,m])=>{ const up=m.day===TODAY, r=up?(m.res||{}):{};
-  const o={id,n:m.n,c:m.c,a:m.a?(up||!m.a.l?m.a:{...m.a,md:'sleepy'}):null,m:up?m.m:null,wake:up?m.wake:null,up,hist:m.hist||{}}; GAMES.forEach(g=>o[g.id]=r[g.id]??null); return o; }); }
+  const o={id,n:m.n,c:m.c,g:m.g||['xw','sort','odd','bird','maths'],a:m.a?(up||!m.a.l?m.a:{...m.a,md:'sleepy'}):null,m:up?m.m:null,wake:up?m.wake:null,up,hist:m.hist||{}}; GAMES.forEach(g=>o[g.id]=r[g.id]??null); return o; }); }
 const upMates=()=>mates().filter(m=>m.up).sort((a,b)=>a.wake-b.wake);
 function whoIsUp(){
   const card=$('t-up');
@@ -538,7 +538,7 @@ async function shareInvite(){ if(!TEAM) return show('s3'); await shareText(`Join
 function livePush(){ if(wiping||!TEAM||!store.get('daybreak-setup-v4',false)) return;
   const res={}; GAMES.forEach(g=>{ const v=myVal(g.id); if(v!=null) res[g.id]=v; });
   const hist={}; for(let i=0;i<7;i++){ const k=keyAgo(i); if(HIST[k]) hist[k]=HIST[k]; }
-  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],a:myPet(),m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.named?TEAM.name:null});
+  const body=JSON.stringify({v:2,t:'state',id:LIVE_ID,n:NAME.slice(0,16),c:SWATCH[myColor],a:myPet(),g:ON().map(g=>g.id),m:S.feeling||null,day:TODAY,wake:S.openedAt,res,hist,team:TEAM.named?TEAM.name:null});
   if(body===livePush.last&&Date.now()-(livePush.at||0)<2*36e5) return; livePush.last=body; livePush.at=Date.now();
   fetch(topicURL(),{method:'POST',body,keepalive:true}).catch(()=>{ livePush.last=''; });
 }
@@ -552,11 +552,11 @@ async function livePull(){ if(!TEAM){ liveReady=true; return; } if(Date.now()<pu
     (await r.text()).split('\n').forEach(l=>{ try{ const ev=JSON.parse(l); if(ev.event!=='message') return; const d=JSON.parse(ev.message); if(!d||typeof d.id!=='string') return;
       if(d.t==='nudge'){ if(d.to===LIVE_ID&&d.day===TODAY&&!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); NUDGES_SEEN=NUDGES_SEEN.slice(-50); store.set('daybreak-nudges',NUDGES_SEEN); setTimeout(()=>toast('☀ '+clean(d.from,16)+' nudged you. Morning!'),600); } return; }
       if(d.t==='quiz'){ if(d.id!==LIVE_ID&&/^[a-z0-9]{6}$/.test(d.code||'')&&ev.time>Date.now()/1000-1800&&(!QZ_INVITE||ev.time>QZ_INVITE.at)){ QZ_INVITE={code:d.code,from:clean(d.from,16)||'A friend',at:ev.time};
-        if(!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); store.set('daybreak-nudges',NUDGES_SEEN.slice(-50)); setTimeout(()=>toast('⚡ '+QZ_INVITE.from+' opened a quiz room'),600); } } return; }
+        if(!NUDGES_SEEN.includes(ev.id)){ NUDGES_SEEN.push(ev.id); NUDGES_SEEN=NUDGES_SEEN.slice(-50); store.set('daybreak-nudges',NUDGES_SEEN); setTimeout(()=>toast('⚡ '+QZ_INVITE.from+' opened a quiz room'),600); } } return; }
       if(d.t!=='state'||d.id===LIVE_ID||typeof d.n!=='string') return;
       const old=MEMBERS[d.id]; if(old&&old.t>ev.time) return;
       const hist={}; if(d.hist&&typeof d.hist==='object') for(const [k,v] of Object.entries(d.hist)) if(/^\d{4}-\d\d-\d\d$/.test(k)) hist[k]=cleanRes(v);
-      MEMBERS[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),m:typeof d.m==='string'?clean(d.m,14):null,day:typeof d.day==='string'?d.day:'',
+      MEMBERS[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),g:Array.isArray(d.g)?d.g.filter(id=>GAME_NAME[id]):null,m:typeof d.m==='string'?clean(d.m,14):null,day:typeof d.day==='string'?d.day:'',
         wake:okNum(d.wake)||0,res:cleanRes(d.res),hist:{...(old&&old.hist||{}),...hist},t:ev.time};
       if(!TEAM.named&&typeof d.team==='string'&&clean(d.team,24)){ TEAM.name=clean(d.team,24); TEAM.named=true; store.set('daybreak-team',TEAM); }
     }catch(e){} });
@@ -564,7 +564,7 @@ async function livePull(){ if(!TEAM){ liveReady=true; return; } if(Date.now()<pu
     const cutoff=Date.now()/1000-21*86400; for(const [id,m] of Object.entries(MEMBERS)) if(m.t<cutoff) delete MEMBERS[id];
     store.set('daybreak-members',MEMBERS);
   }catch(e){} finally{ liveReady=true; liveRerender(); } }
-function liveRerender(){ if(current==='l1') renderLB(); else if(current==='today') renderToday(); else if(current==='m4'&&lastGid) renderGameLB(lastGid); else if(current==='s3') renderS3(); }
+function liveRerender(){ if(current==='l1') renderLB(); else if(current==='today'){ whoIsUp(); const tq=$('t-quiz'); if(tq) tq.innerHTML=quizCardHTML(); } else if(current==='m4'&&lastGid) renderGameLB(lastGid); else if(current==='s3') renderS3(); }
 function sendNudge(m){ if(!TEAM) return; fetch(topicURL(),{method:'POST',body:JSON.stringify({v:2,t:'nudge',id:LIVE_ID,from:NAME,to:m.id,day:TODAY})}).catch(()=>{}); }
 function joinTeam(code,name){ TEAM={code,name:clean(name,24)||'My team',named:!!clean(name,24)}; MEMBERS={}; liveReady=false; store.set('daybreak-team',TEAM); store.set('daybreak-members',MEMBERS); livePush.last=''; livePush(); livePull(); }
 function leaveTeam(){ TEAM=null; MEMBERS={}; store.del('daybreak-team'); store.set('daybreak-members',{}); }
@@ -610,7 +610,7 @@ function renderLB(){
   if(lbSeg==='overall'){
     if(!TEAM){ $('lb-body').innerHTML=noTeamLB(); return; }
     const ids=ON().map(g=>g.id);
-    const team=[{...me_(),xw:myVal('xw'),st:doneCount()===ids.length?'done':'up'},...mates().map(m=>({...m,st:!m.up?'asleep':ids.every(id=>m[id]!=null)?'done':'up'}))];
+    const team=[{...me_(),xw:myVal('xw'),st:doneCount()===ids.length?'done':'up'},...mates().map(m=>({...m,st:!m.up?'asleep':m.g.every(id=>m[id]!=null)?'done':'up'}))];
     const cnt=k=>team.filter(p=>p.st===k).length, oo={done:0,up:1,asleep:2};
     const ranked=team.filter(p=>p.xw!=null).sort((x,y)=>x.xw-y.xw), unranked=team.filter(p=>p.xw==null).sort((a,b)=>oo[a.st]-oo[b.st]);
     const sub=p=>`<span class="lbt-sub"><span class="st st-${p.st}">${{done:'Completed',up:'Awake',asleep:'Not up yet'}[p.st]}</span>${p.st!=='asleep'&&p.m?`<span class="mood">${esc(p.m)}</span>`:''}</span>`;
@@ -830,7 +830,7 @@ function sudoMove(d){ if(!SU) return; const r=Math.floor(SU.sel/6), c=SU.sel%6;
 let AN=null;
 const anaToday=()=>pick(DATA.ana).map(w=>w.toUpperCase());
 function anaScramble(w,i){ const r=dayRand('ana'+i); let a; do{ a=[...w]; for(let k=a.length-1;k>0;k--){ const j=Math.floor(r()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; } }while(a.join('')===w); return a; }
-function startAna(){ AN={words:anaToday(),r:0,pen:S.anaPen||0,won:false,busy:false}; anaRound(); const base=gameClock('g7-t','ana'); G.elapsed=()=>base()+AN.pen; show('g7'); }
+function startAna(){ AN={words:anaToday(),r:Math.min(2,S.anaR||0),pen:S.anaPen||0,won:false,busy:false}; anaRound(); const base=gameClock('g7-t','ana'); G.elapsed=()=>base()+AN.pen; show('g7'); }
 function anaRound(){ const w=AN.words[AN.r]; AN.tiles=anaScramble(w,AN.r); AN.used=AN.tiles.map(()=>false); AN.slots=[]; AN.busy=false; renderAna(); }
 function renderAna(){
   const w=AN.words[AN.r];
@@ -844,7 +844,7 @@ function anaCheck(){ const w=AN.words[AN.r]; if(AN.slots.length<w.length) return
   const guess=AN.slots.map(i=>AN.tiles[i]).join('');
   if(guess===w){ AN.busy=true; $('g7-slots').classList.add('ok'); [...$('g7-slots').children].forEach((c,k)=>setTimeout(()=>anim(c,'pop'),k*40)); setTimeout(anaNext,650); }
   else { anim($('g7-slots'),'shake'); AN.busy=true; setTimeout(()=>{ if(!AN) return; AN.busy=false; AN.slots.forEach(i=>AN.used[i]=false); AN.slots=[]; renderAna(); },450); } }
-function anaNext(){ if(!AN||current!=='g7') return; if(AN.r<2){ AN.r++; anaRound(); } else { AN.won=true; finishGame('ana','Anagrams solved!'); } }
+function anaNext(){ if(!AN||current!=='g7') return; if(AN.r<2){ AN.r++; S.anaR=AN.r; save(); anaRound(); } else { AN.won=true; finishGame('ana','Anagrams solved!'); } }
 $('g7-tiles').addEventListener('click',e=>{ const t=e.target.closest('[data-t]'); if(t) anaTap(+t.dataset.t); });
 $('g7-slots').addEventListener('click',e=>{ const s=e.target.closest('[data-s]'); if(!s||!AN||AN.busy) return; const k=+s.dataset.s; if(AN.slots[k]==null) return;
   AN.slots.splice(k).forEach(i=>AN.used[i]=false); renderAna(); });
@@ -877,6 +877,7 @@ const PET_ITEMS={
 const PET_MOODS=['egg','happy','hungry','sleepy'];
 let PET={name:'Pip',hat:'none',eyes:'none',hold:'none',...store.get('daybreak-pet',{})};
 let BEST=store.get('daybreak-best',0);
+(function(){ let run=0; for(let i=400;i>=0;i--){ if(HIST[keyAgo(i)]){ run++; if(run>BEST) BEST=run; } else run=0; } store.set('daybreak-best',BEST); })();
 const petLevelFor=d=>{ let l=0; PET_LEVELS.forEach((L,i)=>{ if(d>=L.d) l=i; }); return l; };
 function petState(){ const hatched=Object.keys(HIST).length>0, st=streak(), today=!!HIST[TODAY], yest=!!HIST[keyAgo(1)];
   const mood=!hatched?'egg':today?'happy':yest?'hungry':'sleepy';
@@ -1025,24 +1026,27 @@ function qzQuestions(code){ const r=seeded('quiz:'+code), ri=n=>Math.floor(r()*n
     const ans=seq.pop(); return {k:'What comes next?',q:seq.join(', ')+', ?',o:near(ans,Math.max(4,Math.round(ans/4))),a:String(ans)}; }); }
 const qzMe=()=>({n:NAME.slice(0,16),c:SWATCH[myColor],a:myPet()});
 function qzSend(d){ if(!QZ) return; fetch(qzURL(QZ.code),{method:'POST',body:JSON.stringify({v:1,id:LIVE_ID,...d})}).catch(()=>{}); }
-function qzOpen(code,host){ qzClose();
-  QZ={code,host,hostId:host?LIVE_ID:null,seen:new Set(),players:{},ans:{},i:-1,phase:'lobby',qs:qzQuestions(code),t0:0,gain:{}};
+function qzOpen(code,host){ qzClose(); if(QZ_INVITE&&QZ_INVITE.code===code) QZ_INVITE=null;
+  QZ={code,host,hostId:host?LIVE_ID:null,skew:null,held:[],seen:new Set(),players:{},ans:{},i:-1,phase:'lobby',qs:qzQuestions(code),t0:0,gain:{}};
   QZ.players[LIVE_ID]={...qzMe(),h:host,me:true};
   qzSend({t:'hi',h:host?1:0,...qzMe()});
   if(host&&TEAM) fetch(topicURL(),{method:'POST',body:JSON.stringify({v:2,t:'quiz',id:LIVE_ID,from:NAME,code})}).catch(()=>{});
-  qzListen(); QZ.tick=setInterval(qzTick,200); show('qz'); }
-function qzClose(){ if(!QZ) return; try{ QZ.es&&QZ.es.close(); }catch(e){} clearInterval(QZ.tick); clearTimeout(QZ.boardT); QZ=null; }
+  qzListen(); QZ.tick=setInterval(qzTick,200); const me=QZ; setTimeout(()=>{ if(QZ===me&&me.skew==null){ me.skew=0; const h=me.held; me.held=[]; h.forEach(([x,t])=>qzOn(x,t)); } },4000); show('qz'); }
+function qzClose(){ if(!QZ) return; if(QZ.phase!=='final') qzSend({t:'bye'}); try{ QZ.es&&QZ.es.close(); }catch(e){} clearInterval(QZ.tick); clearTimeout(QZ.boardT); QZ=null; }
 function qzListen(){ const q=QZ; try{ const es=new EventSource(qzURL(q.code)+'/sse?since=all'); q.es=es;
   es.onmessage=e=>{ if(QZ!==q) return; try{ const ev=JSON.parse(e.data); if(ev.event==='message'&&!q.seen.has(ev.id)){ q.seen.add(ev.id); qzOn(JSON.parse(ev.message),ev.time); } }catch(err){} }; }catch(e){} }
 function qzOn(d,time){ if(!QZ||!d||typeof d.id!=='string') return; const q=QZ;
-  if(d.t==='hi'){ const fresh=!q.players[d.id]; q.players[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),h:!!d.h,me:d.id===LIVE_ID};
+  if(d.t==='hi'){ if(d.id===LIVE_ID&&time){ q.skew=Date.now()/1000-time; const held=q.held; q.held=[]; held.forEach(([x,t])=>qzOn(x,t)); } const fresh=!q.players[d.id]; q.players[d.id]={n:clean(d.n,16)||'Player',c:SWATCH.includes(d.c)?d.c:'var(--violet)',a:cleanPet(d.a),h:!!d.h,me:d.id===LIVE_ID};
     if(d.h&&!q.hostId) q.hostId=d.id; if(fresh) q.pop=d.id; }
   else if(d.t==='go'&&d.id===q.hostId){ const i=Math.floor(+d.i); if(!(i>=0&&i<QZ_N)||i<=q.i) return;
-    const age=Math.max(0,Date.now()/1000-(time||Date.now()/1000)); q.i=i; q.t0=Date.now()-(age>3?age*1000:0); q.ans[i]=q.ans[i]||{}; q.phase='q'; q.picked=null;
+    if(time&&q.skew==null){ q.held.push([d,time]); return; } // wait until we know how far this phone's clock is from the server's
+    const age=time?Math.max(0,Date.now()/1000-time-q.skew):0; q.i=i; q.t0=Date.now()-(age>3?age*1000:0); q.ans[i]=q.ans[i]||{}; q.phase='q'; q.picked=null;
     if(age>QZ_SECS) return qzReveal(); }
   else if(d.t==='ans'){ const i=Math.floor(+d.i), k=Math.floor(+d.k), ms=Math.max(0,Math.min(QZ_SECS*1000,+d.ms||0)); if(!(i>=0&&i<QZ_N)||!(k>=0&&k<4)) return;
     q.ans[i]=q.ans[i]||{}; if(q.ans[i][d.id]==null) q.ans[i][d.id]={k,ms};
     if(q.phase==='q'&&i===q.i&&Object.keys(q.players).every(id=>q.ans[i][id])) return qzReveal(); }
+  else if(d.t==='bye'){ if(d.id===LIVE_ID) return; delete q.players[d.id]; if(d.id===q.hostId&&q.phase!=='final'){ q.hostGone=true; clearTimeout(q.boardT); }
+    else if(q.phase==='q'&&q.ans[q.i]&&Object.keys(q.players).every(id=>q.ans[q.i][id])) return qzReveal(); }
   else if(d.t==='end'&&d.id===q.hostId){ q.phase='final'; clearTimeout(q.boardT); }
   else if(d.t==='again'&&d.id===q.hostId&&d.id!==LIVE_ID&&/^[a-z0-9]{6}$/.test(d.code||'')){ q.again=d.code; }
   else return;
@@ -1057,7 +1061,7 @@ function qzReveal(){ const q=QZ; if(!q||q.phase!=='q') return; q.phase='reveal';
   clearTimeout(q.boardT); q.boardT=setTimeout(()=>{ if(QZ===q&&q.phase==='reveal'){ q.phase='board'; if(current==='qz') renderQz(); } },2600); }
 function qzNext(){ if(!QZ||QZ.hostId!==LIVE_ID) return; const i=QZ.i+1;
   if(i>=QZ_N){ qzSend({t:'end'}); qzOn({t:'end',id:LIVE_ID}); return; }
-  qzSend({t:'go',i}); qzOn({t:'go',id:LIVE_ID,i},Date.now()/1000); }
+  qzSend({t:'go',i}); qzOn({t:'go',id:LIVE_ID,i}); }
 function qzRow(p,i,gain){ return `<div class="qrow${p.me?' me':''}"><span class="rk">${i+1}</span>${avHTML(p)}<span class="nm">${esc(p.n)}${p.me?' (you)':''}</span><span class="pt">${p.t}</span>${gain&&p.g?`<span class="gain">+${p.g}</span>`:''}</div>`; }
 function renderQz(){ const b=$('qz-body'), q=QZ; $('qz-t').style.visibility=q&&q.phase==='q'?'visible':'hidden';
   if(!q){
@@ -1068,6 +1072,7 @@ function renderQz(){ const b=$('qz-body'), q=QZ; $('qz-t').style.visibility=q&&q
       <form class="addrow qj" id="qz-jform"><input id="qz-code" maxlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off"><button class="tap">Join</button></form></div>
       <p class="mute" style="font-size:13px;margin-top:14px">Quiz scores are just for fun. They don’t count toward your streak or the leaderboard.</p>`; return; }
   const host=q.hostId===LIVE_ID, ps=Object.entries(q.players).map(([id,p])=>({id,...p}));
+  if(q.hostGone){ $('qz-t').style.visibility='hidden'; b.innerHTML=`<h1 class="gtitle" style="text-align:center;margin-top:30px">The host left the room</h1><p class="gsub" style="text-align:center">Start a new room to keep playing.</p><div class="spacer"></div><div style="display:grid;gap:10px"><button class="btn tap" id="qz-new">Start a new room</button><button class="btn ghost tap" id="qz-leave">Back to today</button></div>`; return; }
   if(q.phase==='lobby'){
     b.innerHTML=`<p class="caps mute" style="text-align:center;margin-top:6px">Room code</p><div class="qzcode">${q.code.toUpperCase()}</div>
       <button class="btn ghost tap" id="qz-share" style="min-height:48px;margin-top:8px">Invite friends</button>
@@ -1096,7 +1101,7 @@ function renderQz(){ const b=$('qz-body'), q=QZ; $('qz-t').style.visibility=q&&q
     <div class="podium">${pod.map((p,k)=>p?`<div>${avHTML(p)}<b>${esc(p.n)}</b><small>${p.t} pts</small><div class="blk" style="height:${H[k]}px;background:${col[k]}">${[2,1,3][k]}</div></div>`:'').join('')}</div>
     <div class="qboard">${tot.slice(3).map((p,i)=>qzRow(p,i+3)).join('')}</div>
     <div class="spacer"></div><div style="display:grid;gap:10px">${host?'<button class="btn tap" id="qz-again">New room, same friends</button>':q.again?`<button class="btn tap" data-qjoin="${q.again}">Join the next round</button>`:''}<button class="btn ghost tap" id="qz-leave">Back to today</button></div>`;
-  if(!reduce) setTimeout(()=>{ const w=b.querySelector('.podium>div:nth-child(2) .av'); if(w&&current==='qz') confetti(w); },300); }
+  if(!reduce&&!q.party){ q.party=true; setTimeout(()=>{ const w=b.querySelector('.podium>div:nth-child(2) .av'); if(w&&current==='qz') confetti(w); },300); } }
 SCREEN_HOOKS.qz=renderQz;
 $('qz-body').addEventListener('click',e=>{ const t=e.target;
   const j=t.closest('[data-qjoin]'); if(j){ qzOpen(j.dataset.qjoin,false); return; }
