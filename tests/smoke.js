@@ -166,6 +166,12 @@ async function playOthers(p){
   ok((await a.textContent('#qz-body')).includes('You won!'),'host wins with all right answers');
   ok((await b.textContent('#qz-body')).includes('Emily wins!'),'Bob sees Emily win');
   ok(await b.evaluate(()=>qzTotals(7).find(p=>p.me).t===0),'wrong answers score nothing');
+  // Bob sees Emily's Sudoku and Anagram scores on the leaderboard
+  await b.click('#qz-leave'); await b.waitForTimeout(300); await b.click('#tabbar [data-tab="friends"]'); await b.waitForTimeout(1500);
+  await b.click('[data-per="today"]'); await b.click('[data-seg="bygame"]'); await b.waitForTimeout(300);
+  const bg=await b.evaluate(()=>[...document.querySelectorAll('#lb-body details')].map(d=>d.textContent).join(' | '));
+  ok(bg.includes('Mini Sudoku')&&bg.includes('Anagram'),'new games listed on the leaderboard');
+  ok(await b.evaluate(()=>todayRank('sudo').some(p=>p.n==='Emily')&&todayRank('ana').some(p=>p.n==='Emily')),'Bob sees Emily’s Sudoku and Anagram times');
   ok(errors.length===0,'no page errors'+(errors.length?': '+errors.join(' | '):''));
   await browser.close();
 })().catch(e=>{ console.error(e); process.exit(1); });
